@@ -53,4 +53,20 @@ describe("/api/auth/logout (Route Handler)", () => {
     expect(response.status).toBe(303);
     expect(response.headers.get("location")).toBe("http://localhost:3000/");
   });
+
+  it("still clears cookie and redirects to '/' if session revocation fails", async () => {
+    mocks.cookieStore.get.mockReturnValue({ value: "token_broken" });
+    mocks.authService.revokeSession.mockRejectedValueOnce(new Error("D1 timeout"));
+
+    const req = new Request("http://localhost:3000/api/auth/logout", { method: "POST" });
+    const response = await POST(req);
+
+    expect(mocks.cookieStore.set).toHaveBeenCalledWith(
+      expect.stringContaining("session"),
+      "",
+      expect.objectContaining({ maxAge: 0 })
+    );
+    expect(response.status).toBe(303);
+    expect(response.headers.get("location")).toBe("http://localhost:3000/");
+  });
 });

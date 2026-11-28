@@ -1363,7 +1363,7 @@ export function ModernLandingView({ user }: ModernLandingViewProps) {
               </p>
               <div className="pt-2 flex flex-col sm:flex-row items-start sm:items-center gap-4">
                 <a
-                  href="https://wa.me/6281234567890?text=Halo%20Ruang%20Pintar,%20saya%20tertarik%20bergabung%20dengan%20komunitas%20pendidik%20dan%20konsultasi%20digitalisasi%20sekolah."
+                  href="https://wa.me/6289674080660?text=Halo%20Ruang%20Pintar,%20saya%20tertarik%20bergabung%20dengan%20komunitas%20pendidik%20dan%20konsultasi%20digitalisasi%20sekolah."
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 rounded-full bg-slate-900 dark:bg-blue-600 hover:bg-black dark:hover:bg-blue-500 text-white px-8 py-3.5 text-sm font-bold shadow-md transition-all hover:scale-105 active:scale-95"
@@ -1741,7 +1741,7 @@ export function ModernLandingView({ user }: ModernLandingViewProps) {
 
                 <div className="mt-8">
                   <a
-                    href="https://wa.me/6281234567890?text=Halo%20Tim%20Ruang%20Pintar,%20sekolah%20kami%20tertarik%20konsultasi%20Lisensi%20Sekolah%20Terpadu%20untuk%20seluruh%20guru%20dan%20siswa."
+                    href="https://wa.me/6289674080660?text=Halo%20Tim%20Ruang%20Pintar,%20sekolah%20kami%20tertarik%20konsultasi%20Lisensi%20Sekolah%20Terpadu%20untuk%20seluruh%20guru%20dan%20siswa."
                     target="_blank"
                     rel="noopener noreferrer"
                     className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white py-3.5 text-sm font-bold shadow-md shadow-indigo-600/20 transition-all font-century"
@@ -1867,7 +1867,7 @@ export function ModernLandingView({ user }: ModernLandingViewProps) {
               </h5>
               <p className="text-xs text-white/80">halo@ruangpintar.id</p>
               <a
-                href="https://wa.me/6281234567890"
+                href="https://wa.me/6289674080660"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-full transition-colors"

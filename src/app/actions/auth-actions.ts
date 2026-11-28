@@ -126,7 +126,11 @@ export async function logoutAction(): Promise<void> {
   const sessionToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
 
   if (sessionToken) {
-    await authService.revokeSession(sessionToken);
+    try {
+      await authService.revokeSession(sessionToken);
+    } catch (error) {
+      console.error("[LogoutAction] Gagal mencabut sesi di database:", error);
+    }
   }
 
   const expiredOptions = getExpiredSessionCookieOptions();

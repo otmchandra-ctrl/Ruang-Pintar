@@ -269,7 +269,7 @@ export function SchoolProposalModal({
 
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <a
-              href="https://wa.me/6281234567890?text=Halo%20Tim%20Ruang%20Pintar,%20kami%20ingin%20mengajukan%20pengadaan%20Lisensi%20Sekolah%20Resmi%20berdasarkan%20dokumen%20proposal."
+              href="https://wa.me/6289674080660?text=Halo%20Tim%20Ruang%20Pintar,%20kami%20ingin%20mengajukan%20pengadaan%20Lisensi%20Sekolah%20Resmi%20berdasarkan%20dokumen%20proposal."
               target="_blank"
               rel="noopener noreferrer"
               className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition-colors"

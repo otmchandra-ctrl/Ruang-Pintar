@@ -126,4 +126,16 @@ describe("ModernLandingView — Camply-Inspired Interactive Landing Page", () =>
       screen.getByText(/Hak Cipta Dilindungi Undang-Undang|All rights reserved/i)
     ).toBeInTheDocument();
   });
+
+  it("uses official WhatsApp number 6289674080660 for all B2B and community WhatsApp links", () => {
+    render(<ModernLandingView user={null} />);
+
+    const b2bLink = screen.getByRole("link", { name: /WhatsApp B2B/i });
+    const consultLink = screen.getByRole("link", { name: /Konsultasi Lisensi Sekolah/i });
+    const communityLink = screen.getByRole("link", { name: /Gabung Komunitas WhatsApp/i });
+
+    expect(b2bLink).toHaveAttribute("href", "https://wa.me/6289674080660");
+    expect(consultLink.getAttribute("href")).toContain("https://wa.me/6289674080660");
+    expect(communityLink.getAttribute("href")).toContain("https://wa.me/6289674080660");
+  });
 });
