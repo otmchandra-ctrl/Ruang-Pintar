@@ -288,6 +288,8 @@ export class TeacherOnboardingService {
                 guru_id: teacher.id,
                 ...(activeYear ? { tahun_ajaran_id: activeYear.id } : {}),
                 versi_jadwal: { status: "PUBLISHED" },
+                rombel: { status: "AKTIF" },
+                penugasan_mengajar: { status: "AKTIF" },
               },
             })
           : Promise.resolve(0),

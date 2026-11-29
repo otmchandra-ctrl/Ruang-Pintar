@@ -806,6 +806,9 @@ export async function updateRombelAction(id: string, formData: FormData): Promis
 
     revalidatePath("/struktur-akademik");
     revalidatePath("/kelas-saya");
+    revalidatePath("/jadwal-saya");
+    revalidatePath("/jadwal-sekolah");
+    revalidatePath("/sesi-pembelajaran");
     revalidatePath("/dashboard");
     return {
       success: true,
@@ -832,6 +835,9 @@ export async function deleteRombelAction(id: string): Promise<ActionResponse> {
 
     revalidatePath("/struktur-akademik");
     revalidatePath("/kelas-saya");
+    revalidatePath("/jadwal-saya");
+    revalidatePath("/jadwal-sekolah");
+    revalidatePath("/sesi-pembelajaran");
     revalidatePath("/dashboard");
     return {
       success: true,

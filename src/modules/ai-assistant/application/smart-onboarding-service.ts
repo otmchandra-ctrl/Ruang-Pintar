@@ -109,203 +109,206 @@ export class SmartOnboardingService {
     const passwordHash = await hashPassword(dto.password ?? "");
     const trialEndsAt = new Date(Date.now() + TRIAL_DURATION_DAYS * 24 * 60 * 60 * 1000);
 
-    await prisma.$transaction(async (tx) => {
-      if (createsSchool) {
-        await tx.sekolah.create({
+    await prisma.$transaction(
+      async (tx) => {
+        if (createsSchool) {
+          await tx.sekolah.create({
+            data: {
+              id: schoolId,
+              nama: schoolName,
+              jenjang: dto.jenjang!,
+              tipe_lisensi: "FREEMIUM",
+              trial_berakhir_pada: trialEndsAt,
+              status_aktif: true,
+            },
+          });
+
+          await provisionDefaultSubjects(tx, schoolId, dto.jenjang!);
+
+          await tx.tahunAjaran.create({
+            data: {
+              id: tahunAjaranId!,
+              sekolah_id: schoolId,
+              nama: "2026/2027",
+              kode: "TA-2026-2027",
+              tanggal_mulai: new Date("2026-07-01"),
+              tanggal_selesai: new Date("2027-06-30"),
+              status: "AKTIF",
+            },
+          });
+
+          await tx.semester.create({
+            data: {
+              id: semesterId!,
+              sekolah_id: schoolId,
+              tahun_ajaran_id: tahunAjaranId!,
+              nama: "Semester Ganjil",
+              kode: "GANJIL",
+              urutan: 1,
+              tanggal_mulai: new Date("2026-07-01"),
+              tanggal_selesai: new Date("2026-12-31"),
+              status: "AKTIF",
+            },
+          });
+
+          const gradeLevelsByJenjang: Record<string, readonly [string, string, number][]> = {
+            SD: [
+              ["I", "Kelas I", 1],
+              ["II", "Kelas II", 2],
+              ["III", "Kelas III", 3],
+              ["IV", "Kelas IV", 4],
+              ["V", "Kelas V", 5],
+              ["VI", "Kelas VI", 6],
+            ],
+            SMP: [
+              ["VII", "Kelas VII", 7],
+              ["VIII", "Kelas VIII", 8],
+              ["IX", "Kelas IX", 9],
+            ],
+            SMA: [
+              ["X", "Kelas X", 10],
+              ["XI", "Kelas XI", 11],
+              ["XII", "Kelas XII", 12],
+            ],
+            SMK: [
+              ["X", "Kelas X", 10],
+              ["XI", "Kelas XI", 11],
+              ["XII", "Kelas XII", 12],
+            ],
+            UMUM: [
+              ["X", "Kelas X", 10],
+              ["XI", "Kelas XI", 11],
+              ["XII", "Kelas XII", 12],
+            ],
+          };
+          const selectedGrades =
+            gradeLevelsByJenjang[dto.jenjang?.toUpperCase() || ""] ?? gradeLevelsByJenjang.UMUM;
+          for (const [kode, nama, urutan] of selectedGrades) {
+            await tx.tingkatKelas.create({
+              data: { id: generateUlid(), sekolah_id: schoolId, kode, nama, urutan },
+            });
+          }
+        }
+
+        await tx.pengguna.create({
           data: {
-            id: schoolId,
-            nama: schoolName,
-            jenjang: dto.jenjang!,
+            id: userId,
+            sekolah_id: schoolId,
+            username,
+            email: normalizedEmail,
+            no_telepon: null,
+            password_hash: passwordHash,
+            nama_lengkap: dto.nama_lengkap.trim(),
+            peran_dasar: "TEACHER",
+            status_akun: "AKTIF",
             tipe_lisensi: "FREEMIUM",
-            trial_berakhir_pada: trialEndsAt,
+            trial_berakhir_pada: createsSchool ? trialEndsAt : null,
+          },
+        });
+
+        await tx.guru.create({
+          data: {
+            id: teacherId,
+            sekolah_id: schoolId,
+            pengguna_id: userId,
+            nama_lengkap: dto.nama_lengkap.trim(),
+            jenis_kelamin: "L",
+            status_kepegawaian: "TETAP",
             status_aktif: true,
           },
         });
 
-        await provisionDefaultSubjects(tx, schoolId, dto.jenjang!);
-
-        await tx.tahunAjaran.create({
+        await tx.preferensiOnboardingGuru.create({
           data: {
-            id: tahunAjaranId!,
+            id: generateUlid(),
+            pengguna_id: userId,
             sekolah_id: schoolId,
-            nama: "2026/2027",
-            kode: "TA-2026-2027",
-            tanggal_mulai: new Date("2026-07-01"),
-            tanggal_selesai: new Date("2027-06-30"),
-            status: "AKTIF",
+            onboarding_eligible: true,
+            onboarding_completed: false,
           },
         });
 
-        await tx.semester.create({
+        await tx.preferensiNotifikasi.create({
           data: {
-            id: semesterId!,
-            sekolah_id: schoolId,
-            tahun_ajaran_id: tahunAjaranId!,
-            nama: "Semester Ganjil",
-            kode: "GANJIL",
-            urutan: 1,
-            tanggal_mulai: new Date("2026-07-01"),
-            tanggal_selesai: new Date("2026-12-31"),
-            status: "AKTIF",
+            id: generateUlid(),
+            pengguna_id: userId,
+            in_app_aktif: true,
+            whatsapp_aktif: true,
+            email_aktif: true,
           },
         });
 
-        const gradeLevelsByJenjang: Record<string, readonly [string, string, number][]> = {
-          SD: [
-            ["I", "Kelas I", 1],
-            ["II", "Kelas II", 2],
-            ["III", "Kelas III", 3],
-            ["IV", "Kelas IV", 4],
-            ["V", "Kelas V", 5],
-            ["VI", "Kelas VI", 6],
-          ],
-          SMP: [
-            ["VII", "Kelas VII", 7],
-            ["VIII", "Kelas VIII", 8],
-            ["IX", "Kelas IX", 9],
-          ],
-          SMA: [
-            ["X", "Kelas X", 10],
-            ["XI", "Kelas XI", 11],
-            ["XII", "Kelas XII", 12],
-          ],
-          SMK: [
-            ["X", "Kelas X", 10],
-            ["XI", "Kelas XI", 11],
-            ["XII", "Kelas XII", 12],
-          ],
-          UMUM: [
-            ["X", "Kelas X", 10],
-            ["XI", "Kelas XI", 11],
-            ["XII", "Kelas XII", 12],
-          ],
-        };
-        const selectedGrades =
-          gradeLevelsByJenjang[dto.jenjang?.toUpperCase() || ""] ?? gradeLevelsByJenjang.UMUM;
-        for (const [kode, nama, urutan] of selectedGrades) {
-          await tx.tingkatKelas.create({
-            data: { id: generateUlid(), sekolah_id: schoolId, kode, nama, urutan },
+        if (createsSchool) {
+          await tx.keanggotaanSekolah.create({
+            data: {
+              id: generateUlid(),
+              pengguna_id: userId,
+              sekolah_id: schoolId,
+              peran_dasar_di_tenant: "TEACHER",
+              status_keanggotaan: "ACTIVE",
+              is_owner: true,
+              berlaku_mulai: new Date(),
+              sumber_pendaftaran: "OWNER_CREATE",
+              disetujui_oleh_id: userId,
+              disetujui_pada: new Date(),
+            },
+          });
+        } else {
+          await tx.keanggotaanSekolah.create({
+            data: {
+              id: generateUlid(),
+              pengguna_id: userId,
+              sekolah_id: schoolId,
+              peran_dasar_di_tenant: "TEACHER",
+              status_keanggotaan: "ACTIVE",
+              is_owner: false,
+              berlaku_mulai: new Date(),
+              sumber_pendaftaran: "JOIN_REQUEST",
+              disetujui_oleh_id: userId,
+              disetujui_pada: new Date(),
+            },
           });
         }
-      }
 
-      await tx.pengguna.create({
-        data: {
-          id: userId,
-          sekolah_id: schoolId,
-          username,
-          email: normalizedEmail,
-          no_telepon: null,
-          password_hash: passwordHash,
-          nama_lengkap: dto.nama_lengkap.trim(),
-          peran_dasar: "TEACHER",
-          status_akun: "AKTIF",
-          tipe_lisensi: "FREEMIUM",
-          trial_berakhir_pada: createsSchool ? trialEndsAt : null,
-        },
-      });
+        if (dto.provider_identity) {
+          await tx.identitasProvider.create({
+            data: {
+              id: generateUlid(),
+              pengguna_id: userId,
+              provider: dto.provider_identity.provider,
+              subject: dto.provider_identity.subject,
+              email: normalizedEmail,
+            },
+          });
+        }
 
-      await tx.guru.create({
-        data: {
-          id: teacherId,
-          sekolah_id: schoolId,
-          pengguna_id: userId,
-          nama_lengkap: dto.nama_lengkap.trim(),
-          jenis_kelamin: "L",
-          status_kepegawaian: "TETAP",
-          status_aktif: true,
-        },
-      });
+        if (createsSchool) {
+          await tx.langgananTenant.create({
+            data: {
+              id: generateUlid(),
+              sekolah_id: schoolId,
+              paket: "TRIAL",
+              status: "TRIAL_ACTIVE",
+              mulai_pada: new Date(),
+              berakhir_pada: trialEndsAt,
+              sumber_aktivasi: "TRIAL_PROVISIONING",
+            },
+          });
 
-      await tx.preferensiOnboardingGuru.create({
-        data: {
-          id: generateUlid(),
-          pengguna_id: userId,
-          sekolah_id: schoolId,
-          onboarding_eligible: true,
-          onboarding_completed: false,
-        },
-      });
-
-      await tx.preferensiNotifikasi.create({
-        data: {
-          id: generateUlid(),
-          pengguna_id: userId,
-          in_app_aktif: true,
-          whatsapp_aktif: true,
-          email_aktif: true,
-        },
-      });
-
-      if (createsSchool) {
-        await tx.keanggotaanSekolah.create({
-          data: {
-            id: generateUlid(),
-            pengguna_id: userId,
-            sekolah_id: schoolId,
-            peran_dasar_di_tenant: "TEACHER",
-            status_keanggotaan: "ACTIVE",
-            is_owner: true,
-            berlaku_mulai: new Date(),
-            sumber_pendaftaran: "OWNER_CREATE",
-            disetujui_oleh_id: userId,
-            disetujui_pada: new Date(),
-          },
-        });
-      } else {
-        await tx.keanggotaanSekolah.create({
-          data: {
-            id: generateUlid(),
-            pengguna_id: userId,
-            sekolah_id: schoolId,
-            peran_dasar_di_tenant: "TEACHER",
-            status_keanggotaan: "ACTIVE",
-            is_owner: false,
-            berlaku_mulai: new Date(),
-            sumber_pendaftaran: "JOIN_REQUEST",
-            disetujui_oleh_id: userId,
-            disetujui_pada: new Date(),
-          },
-        });
-      }
-
-      if (dto.provider_identity) {
-        await tx.identitasProvider.create({
-          data: {
-            id: generateUlid(),
-            pengguna_id: userId,
-            provider: dto.provider_identity.provider,
-            subject: dto.provider_identity.subject,
-            email: normalizedEmail,
-          },
-        });
-      }
-
-      if (createsSchool) {
-        await tx.langgananTenant.create({
-          data: {
-            id: generateUlid(),
-            sekolah_id: schoolId,
-            paket: "TRIAL",
-            status: "TRIAL_ACTIVE",
-            mulai_pada: new Date(),
-            berakhir_pada: trialEndsAt,
-            sumber_aktivasi: "TRIAL_PROVISIONING",
-          },
-        });
-
-        await tx.konfigurasiSistem.create({
-          data: {
-            id: generateUlid(),
-            sekolah_id: schoolId,
-            kunci: "app.timezone",
-            nilai: "Asia/Jakarta",
-            kategori: "UMUM",
-            deskripsi: "Zona waktu default institusi sekolah",
-          },
-        });
-      }
-    });
+          await tx.konfigurasiSistem.create({
+            data: {
+              id: generateUlid(),
+              sekolah_id: schoolId,
+              kunci: "app.timezone",
+              nilai: "Asia/Jakarta",
+              kategori: "UMUM",
+              deskripsi: "Zona waktu default institusi sekolah",
+            },
+          });
+        }
+      },
+      { maxWait: 10000, timeout: 15000 }
+    );
 
     // Buat token sesi login instan dengan konteks tenant aktif hanya bila membuat sekolah sendiri
     const rawSessionToken = generateSessionToken();
@@ -432,151 +435,154 @@ export class SmartOnboardingService {
     const rombelId = generateUlid();
     const mapelId = generateUlid();
 
-    await prisma.$transaction(async (tx) => {
-      // a. Dapatkan / Buat Fase Kurikulum Merdeka (SD: A, B, C | SMP: D | SMA/SMK: E, F)
-      const numTingkat = parseInt(dto.tingkat_kelas, 10);
-      let hurufFase = "E";
-      if (numTingkat === 1 || numTingkat === 2) hurufFase = "A";
-      else if (numTingkat === 3 || numTingkat === 4) hurufFase = "B";
-      else if (numTingkat === 5 || numTingkat === 6) hurufFase = "C";
-      else if (numTingkat >= 7 && numTingkat <= 9) hurufFase = "D";
-      else if (numTingkat === 10) hurufFase = "E";
-      else hurufFase = "F";
+    await prisma.$transaction(
+      async (tx) => {
+        // a. Dapatkan / Buat Fase Kurikulum Merdeka (SD: A, B, C | SMP: D | SMA/SMK: E, F)
+        const numTingkat = parseInt(dto.tingkat_kelas, 10);
+        let hurufFase = "E";
+        if (numTingkat === 1 || numTingkat === 2) hurufFase = "A";
+        else if (numTingkat === 3 || numTingkat === 4) hurufFase = "B";
+        else if (numTingkat === 5 || numTingkat === 6) hurufFase = "C";
+        else if (numTingkat >= 7 && numTingkat <= 9) hurufFase = "D";
+        else if (numTingkat === 10) hurufFase = "E";
+        else hurufFase = "F";
 
-      const kodeFase = "FASE_" + hurufFase;
-      let fase = await tx.fase.findFirst({
-        where: { sekolah_id: sekolahId, kode: kodeFase },
-      });
-      if (!fase) {
-        fase = await tx.fase.create({
-          data: {
-            id: generateUlid(),
-            sekolah_id: sekolahId,
-            kode: kodeFase,
-            nama: `Fase ${hurufFase}`,
-          },
+        const kodeFase = "FASE_" + hurufFase;
+        let fase = await tx.fase.findFirst({
+          where: { sekolah_id: sekolahId, kode: kodeFase },
         });
-      }
+        if (!fase) {
+          fase = await tx.fase.create({
+            data: {
+              id: generateUlid(),
+              sekolah_id: sekolahId,
+              kode: kodeFase,
+              nama: `Fase ${hurufFase}`,
+            },
+          });
+        }
 
-      // b. Dapatkan / Buat Tingkat Kelas
-      let tingkat = await tx.tingkatKelas.findFirst({
-        where: { sekolah_id: sekolahId, kode: dto.tingkat_kelas },
-      });
-      if (!tingkat) {
-        tingkat = await tx.tingkatKelas.create({
-          data: {
-            id: generateUlid(),
-            sekolah_id: sekolahId,
-            fase_id: fase.id,
-            kode: dto.tingkat_kelas,
-            nama: `Tingkat ${dto.tingkat_kelas}`,
-            urutan: parseInt(dto.tingkat_kelas, 10) || 10,
-          },
+        // b. Dapatkan / Buat Tingkat Kelas
+        let tingkat = await tx.tingkatKelas.findFirst({
+          where: { sekolah_id: sekolahId, kode: dto.tingkat_kelas },
         });
-      }
+        if (!tingkat) {
+          tingkat = await tx.tingkatKelas.create({
+            data: {
+              id: generateUlid(),
+              sekolah_id: sekolahId,
+              fase_id: fase.id,
+              kode: dto.tingkat_kelas,
+              nama: `Tingkat ${dto.tingkat_kelas}`,
+              urutan: parseInt(dto.tingkat_kelas, 10) || 10,
+            },
+          });
+        }
 
-      // c. Buat Rombongan Belajar (Kelas)
-      await tx.rombel.create({
-        data: {
-          id: rombelId,
-          sekolah_id: sekolahId,
-          dibuat_oleh_pengguna_id: userId,
-          tahun_ajaran_id: tahunAjaran.id,
-          tingkat_id: tingkat.id,
-          fase_id: fase.id,
-          nama: dto.nama_kelas.trim(),
-          kapasitas: Math.max(dto.siswa.length + 5, 40),
-          status: "AKTIF",
-        },
-      });
-
-      // d. Dapatkan / Buat Mata Pelajaran
-      const cleanMapelName = dto.mata_pelajaran.trim();
-      let mapel = await tx.mataPelajaran.findFirst({
-        where: { sekolah_id: sekolahId, nama: cleanMapelName },
-      });
-      if (!mapel) {
-        mapel = await tx.mataPelajaran.create({
+        // c. Buat Rombongan Belajar (Kelas)
+        await tx.rombel.create({
           data: {
-            id: mapelId,
+            id: rombelId,
             sekolah_id: sekolahId,
-            kode: cleanMapelName.substring(0, 6).toUpperCase().replace(/\s+/g, ""),
-            nama: cleanMapelName,
-            kelompok: "UMUM",
-            status_aktif: true,
-            status_lifecycle: "AKTIF",
-          },
-        });
-      }
-
-      // e. Buat Penugasan Mengajar untuk Guru ini pada Rombel & Mapel ini
-      await tx.penugasanMengajar.create({
-        data: {
-          id: generateUlid(),
-          sekolah_id: sekolahId,
-          guru_id: guru.id,
-          mata_pelajaran_id: mapel.id,
-          tahun_ajaran_id: tahunAjaran.id,
-          semester_id: semester.id,
-          rombel_id: rombelId,
-          jumlah_jam_minggu: 0,
-          status: "AKTIF",
-        },
-      });
-
-      // f. Masukkan Seluruh Siswa Hasil Ekstraksi
-      for (let i = 0; i < dto.siswa.length; i++) {
-        const s = dto.siswa[i];
-        const studentId = generateUlid();
-        const enrollmentId = generateUlid();
-        const nis = s.nis || `${tingkat.kode}${String(i + 1).padStart(3, "0")}`;
-
-        await tx.siswa.create({
-          data: {
-            id: studentId,
-            sekolah_id: sekolahId,
-            nama_lengkap: s.nama_lengkap.trim(),
-            nis,
-            nisn: s.nisn || null,
-            jenis_kelamin: s.jenis_kelamin === "P" ? "P" : "L",
-            status_akademik: "AKTIF",
-          },
-        });
-
-        await tx.keikutsertaanSiswa.create({
-          data: {
-            id: enrollmentId,
-            sekolah_id: sekolahId,
-            siswa_id: studentId,
+            dibuat_oleh_pengguna_id: userId,
             tahun_ajaran_id: tahunAjaran.id,
             tingkat_id: tingkat.id,
+            fase_id: fase.id,
+            nama: dto.nama_kelas.trim(),
+            kapasitas: Math.max(dto.siswa.length + 5, 40),
             status: "AKTIF",
           },
         });
 
-        await tx.penempatanRombel.create({
+        // d. Dapatkan / Buat Mata Pelajaran
+        const cleanMapelName = dto.mata_pelajaran.trim();
+        let mapel = await tx.mataPelajaran.findFirst({
+          where: { sekolah_id: sekolahId, nama: cleanMapelName },
+        });
+        if (!mapel) {
+          mapel = await tx.mataPelajaran.create({
+            data: {
+              id: mapelId,
+              sekolah_id: sekolahId,
+              kode: cleanMapelName.substring(0, 6).toUpperCase().replace(/\s+/g, ""),
+              nama: cleanMapelName,
+              kelompok: "UMUM",
+              status_aktif: true,
+              status_lifecycle: "AKTIF",
+            },
+          });
+        }
+
+        // e. Buat Penugasan Mengajar untuk Guru ini pada Rombel & Mapel ini
+        await tx.penugasanMengajar.create({
           data: {
             id: generateUlid(),
             sekolah_id: sekolahId,
-            keikutsertaan_id: enrollmentId,
+            guru_id: guru.id,
+            mata_pelajaran_id: mapel.id,
+            tahun_ajaran_id: tahunAjaran.id,
+            semester_id: semester.id,
             rombel_id: rombelId,
-            nomor_absen: i + 1,
+            jumlah_jam_minggu: 0,
             status: "AKTIF",
           },
         });
-      }
 
-      // g. Jika ada requestId, perbarui status permintaan AI
-      if (dto.requestId) {
-        await tx.permintaanSetupKelasAi.updateMany({
-          where: { id: dto.requestId, sekolah_id: sekolahId },
-          data: {
-            status: "DISETUJUI",
-            rombel_id_hasil: rombelId,
-          },
-        });
-      }
-    });
+        // f. Masukkan Seluruh Siswa Hasil Ekstraksi
+        for (let i = 0; i < dto.siswa.length; i++) {
+          const s = dto.siswa[i];
+          const studentId = generateUlid();
+          const enrollmentId = generateUlid();
+          const nis = s.nis || `${tingkat.kode}${String(i + 1).padStart(3, "0")}`;
+
+          await tx.siswa.create({
+            data: {
+              id: studentId,
+              sekolah_id: sekolahId,
+              nama_lengkap: s.nama_lengkap.trim(),
+              nis,
+              nisn: s.nisn || null,
+              jenis_kelamin: s.jenis_kelamin === "P" ? "P" : "L",
+              status_akademik: "AKTIF",
+            },
+          });
+
+          await tx.keikutsertaanSiswa.create({
+            data: {
+              id: enrollmentId,
+              sekolah_id: sekolahId,
+              siswa_id: studentId,
+              tahun_ajaran_id: tahunAjaran.id,
+              tingkat_id: tingkat.id,
+              status: "AKTIF",
+            },
+          });
+
+          await tx.penempatanRombel.create({
+            data: {
+              id: generateUlid(),
+              sekolah_id: sekolahId,
+              keikutsertaan_id: enrollmentId,
+              rombel_id: rombelId,
+              nomor_absen: i + 1,
+              status: "AKTIF",
+            },
+          });
+        }
+
+        // g. Jika ada requestId, perbarui status permintaan AI
+        if (dto.requestId) {
+          await tx.permintaanSetupKelasAi.updateMany({
+            where: { id: dto.requestId, sekolah_id: sekolahId },
+            data: {
+              status: "DISETUJUI",
+              rombel_id_hasil: rombelId,
+            },
+          });
+        }
+      },
+      { maxWait: 10000, timeout: 15000 }
+    );
 
     return {
       rombelId,

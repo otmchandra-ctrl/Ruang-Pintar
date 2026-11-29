@@ -1254,6 +1254,16 @@ export class AcademicRepository {
         where: { sekolah_id: sekolahId, rombel_id: id, status: "AKTIF" },
         data: { status: "ARSIP", berlaku_sampai: new Date() },
       });
+
+      // Bersihkan entri template jadwal aktif/draft agar kelas yang dihapus tidak lagi muncul
+      // di Jadwal Mengajar / Master Jadwal dan tidak memicu bentrok slot saat membuat kelas baru.
+      await tx.jadwalPelajaran.deleteMany({
+        where: {
+          sekolah_id: sekolahId,
+          rombel_id: id,
+          versi_jadwal: { status: { in: ["DRAFT", "PUBLISHED"] } },
+        },
+      });
     });
   }
 }

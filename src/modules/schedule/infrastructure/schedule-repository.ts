@@ -427,7 +427,11 @@ export class ScheduleRepository {
     sekolah_id: string
   ): Promise<ScheduleEntryDTO[]> {
     const records = await this.db.jadwalPelajaran.findMany({
-      where: { versi_jadwal_id, sekolah_id },
+      where: {
+        versi_jadwal_id,
+        sekolah_id,
+        rombel: { status: { not: "DIARSIPKAN" } },
+      },
       include: {
         versi_jadwal: true,
         tahun_ajaran: true,
@@ -482,6 +486,8 @@ export class ScheduleRepository {
     const where: any = {
       guru_id,
       sekolah_id,
+      rombel: { status: { not: "DIARSIPKAN" } },
+      penugasan_mengajar: { status: "AKTIF" },
     };
     if (publishedOnly) {
       where.versi_jadwal = { status: "PUBLISHED" };
