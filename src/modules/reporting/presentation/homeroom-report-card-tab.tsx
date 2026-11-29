@@ -22,7 +22,11 @@ import {
   RefreshCw,
   Printer,
   ChevronRight,
+  FileSpreadsheet,
+  Download,
+  Loader2,
 } from "lucide-react";
+import { downloadExcelFromEndpoint } from "@/shared/lib/download-file";
 import {
   RombelReportOverviewDTO,
   RombelReportSummaryItem,
@@ -63,6 +67,42 @@ export function HomeroomReportCardTab({ rombelId }: HomeroomReportCardTabProps) 
 
   const [isBulkProcessing, setIsBulkProcessing] = useState(false);
   const [bulkFeedback, setBulkFeedback] = useState<string | null>(null);
+  const [isExportingRombelExcel, setIsExportingRombelExcel] = useState(false);
+  const [exportingStudentId, setExportingStudentId] = useState<string | null>(null);
+
+  const handleExportRombelExcel = async () => {
+    setIsExportingRombelExcel(true);
+    try {
+      const res = await downloadExcelFromEndpoint(
+        `/api/export/rapor-rombel?rombelId=${encodeURIComponent(rombelId)}`,
+        `Rekap_eRapor_${data?.rombelNama || rombelId}.xlsx`
+      );
+      if (!res.success) {
+        alert(res.message || "Gagal mengunduh Rekap e-Rapor Excel.");
+      }
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Gagal mengunduh Rekap e-Rapor Excel.");
+    } finally {
+      setIsExportingRombelExcel(false);
+    }
+  };
+
+  const handleExportStudentExcel = async (siswaId: string, namaSiswa: string) => {
+    setExportingStudentId(siswaId);
+    try {
+      const res = await downloadExcelFromEndpoint(
+        `/api/export/rapor?siswaId=${encodeURIComponent(siswaId)}`,
+        `eRapor_${namaSiswa}.xlsx`
+      );
+      if (!res.success) {
+        alert(res.message || "Gagal mengunduh e-Rapor siswa Excel.");
+      }
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Gagal mengunduh e-Rapor siswa Excel.");
+    } finally {
+      setExportingStudentId(null);
+    }
+  };
 
   const loadData = React.useCallback(async () => {
     setIsLoading(true);
@@ -356,8 +396,22 @@ export function HomeroomReportCardTab({ rombelId }: HomeroomReportCardTabProps) 
           </select>
         </div>
 
-        {/* Bulk Action Buttons */}
-        <div className="flex items-center gap-2 shrink-0">
+        {/* Bulk & Export Action Buttons */}
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={handleExportRombelExcel}
+            disabled={isExportingRombelExcel}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-200 bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/30 rounded-xl transition-colors disabled:opacity-50 cursor-pointer"
+          >
+            {isExportingRombelExcel ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-400" />
+            ) : (
+              <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
+            )}
+            <span>{isExportingRombelExcel ? "Menyiapkan..." : "Unduh Rekap Excel (.xlsx)"}</span>
+          </button>
+
           <button
             onClick={() => handleBulkAction("VALIDATED")}
             disabled={isBulkProcessing || data.totalDraft === 0}
@@ -494,6 +548,21 @@ export function HomeroomReportCardTab({ rombelId }: HomeroomReportCardTabProps) 
                           className="p-1.5 text-slate-400 hover:text-blue-400 hover:bg-blue-500/10 rounded-lg transition-colors"
                         >
                           <Eye className="w-4 h-4" />
+                        </button>
+
+                        {/* Unduh Excel Rapor Siswa */}
+                        <button
+                          type="button"
+                          onClick={() => handleExportStudentExcel(siswa.siswaId, siswa.namaLengkap)}
+                          disabled={exportingStudentId === siswa.siswaId}
+                          title="Unduh e-Rapor Format Excel (.xlsx)"
+                          className="p-1.5 text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/15 rounded-lg transition-colors disabled:opacity-40 cursor-pointer"
+                        >
+                          {exportingStudentId === siswa.siswaId ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <Download className="w-4 h-4" />
+                          )}
                         </button>
 
                         {/* Inline Status Toggle */}

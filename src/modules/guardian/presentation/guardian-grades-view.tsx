@@ -18,7 +18,10 @@ import {
   School,
   Sparkles,
   TrendingUp,
+  Download,
+  Loader2,
 } from "lucide-react";
+import { downloadExcelFromEndpoint } from "@/shared/lib/download-file";
 import {
   ChildActiveContext,
   ChildPublishedGradeItem,
@@ -43,6 +46,7 @@ export function GuardianGradesView({
 }: GuardianGradesViewProps) {
   const [activeTab, setActiveTab] = React.useState<"grades" | "report">("grades");
   const [isPrintModalOpen, setIsPrintModalOpen] = React.useState(false);
+  const [isDownloadingExcel, setIsDownloadingExcel] = React.useState(false);
   const [searchTerm, setSearchTerm] = React.useState("");
 
   const child = activeChild.siswa;
@@ -73,9 +77,38 @@ export function GuardianGradesView({
           </p>
         </div>
 
-        {/* Child Switcher & Print Button */}
+        {/* Child Switcher, Excel & Print Buttons */}
         <div className="flex items-center gap-2.5 flex-wrap">
           <ChildSwitcherDropdown linkedChildren={linkedChildren} activeChildId={child.siswa_id} />
+          <button
+            type="button"
+            disabled={isDownloadingExcel}
+            onClick={async () => {
+              setIsDownloadingExcel(true);
+              try {
+                const res = await downloadExcelFromEndpoint(
+                  `/api/export/rapor?siswaId=${encodeURIComponent(child.siswa_id)}`,
+                  `eRapor_${child.nama_lengkap}.xlsx`
+                );
+                if (!res.success) {
+                  alert(res.message || "Gagal mengunduh e-Rapor Excel.");
+                }
+              } catch (err) {
+                alert(err instanceof Error ? err.message : "Gagal mengunduh e-Rapor Excel.");
+              } finally {
+                setIsDownloadingExcel(false);
+              }
+            }}
+            data-testid="btn-export-rapor-excel"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold transition-all cursor-pointer disabled:opacity-50"
+          >
+            {isDownloadingExcel ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Download className="h-4 w-4" />
+            )}
+            <span>{isDownloadingExcel ? "Menyiapkan..." : "Unduh Excel (.xlsx)"}</span>
+          </button>
           <button
             type="button"
             onClick={() => setIsPrintModalOpen(true)}

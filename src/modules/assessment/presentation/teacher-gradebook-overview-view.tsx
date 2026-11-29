@@ -4,16 +4,13 @@ import React, { useState } from "react";
 import Link from "next/link";
 import {
   GraduationCap,
-  BookOpen,
-  Users,
-  Target,
-  Layers,
   ChevronRight,
   Search,
-  Filter,
-  CheckCircle2,
   FileSpreadsheet,
+  Download,
+  Loader2,
 } from "lucide-react";
+import { downloadExcelFromEndpoint } from "@/shared/lib/download-file";
 
 export interface TeacherGradebookOverviewItem {
   penugasan_id: string;
@@ -44,6 +41,24 @@ export function TeacherGradebookOverviewView({
 }: TeacherGradebookOverviewViewProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedRombel, setSelectedRombel] = useState<string>("ALL");
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+
+  const handleQuickExportExcel = async (c: TeacherGradebookOverviewItem) => {
+    setDownloadingId(c.penugasan_id);
+    try {
+      const res = await downloadExcelFromEndpoint(
+        `/api/export/gradebook?penugasanId=${encodeURIComponent(c.penugasan_id)}`,
+        `Daftar_Nilai_${c.rombel_nama}_${c.mata_pelajaran_nama}.xlsx`
+      );
+      if (!res.success) {
+        alert(res.message || "Gagal mengunduh Buku Nilai Excel.");
+      }
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : "Gagal mengunduh Buku Nilai Excel.");
+    } finally {
+      setDownloadingId(null);
+    }
+  };
 
   const rombelOptions = Array.from(new Set(overviewList.map((item) => item.rombel_nama)));
 
@@ -184,15 +199,29 @@ export function TeacherGradebookOverviewView({
               </div>
 
               {/* Action Button */}
-              <div className="mt-4 pt-3 border-t border-slate-100">
+              <div className="mt-4 pt-3 border-t border-slate-100 flex items-center gap-2">
                 <Link
                   href={`/penilaian/${c.penugasan_id}`}
-                  className="w-full h-9 rounded-xl bg-slate-100 hover:bg-[#2563EB] text-slate-700 hover:text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                  className="flex-1 h-9 rounded-xl bg-slate-100 hover:bg-[#2563EB] text-slate-700 hover:text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
                 >
                   <FileSpreadsheet className="h-3.5 w-3.5" />
                   Buka Buku Nilai
                   <ChevronRight className="h-3.5 w-3.5" />
                 </Link>
+                <button
+                  type="button"
+                  onClick={() => handleQuickExportExcel(c)}
+                  disabled={downloadingId === c.penugasan_id}
+                  title="Unduh Buku Nilai dalam format Excel (.xlsx)"
+                  className="h-9 px-3 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50 shrink-0"
+                >
+                  {downloadingId === c.penugasan_id ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Download className="h-3.5 w-3.5" />
+                  )}
+                  <span>Excel</span>
+                </button>
               </div>
             </div>
           ))}

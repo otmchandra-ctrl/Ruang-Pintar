@@ -8,8 +8,13 @@ describe("PWA — Service Worker Caching Policies & Non-Negotiable Invariants", 
 
   it("ensures public/sw.js exists and has defined cache names", () => {
     expect(fs.existsSync(swPath)).toBe(true);
-    expect(swContent).toContain("rp-static-v2");
-    expect(swContent).toContain("rp-pages-v1");
+    expect(swContent).toMatch(/CACHE_NAME_STATIC\s*=\s*"rp-static-v\d+"/);
+    expect(swContent).toMatch(/CACHE_NAME_PAGES\s*=\s*"rp-pages-v\d+"/);
+  });
+
+  it("bypasses Next.js hashed static chunks and supports SKIP_WAITING updates", () => {
+    expect(swContent).toContain("/\\/_next\\/static\\//i");
+    expect(swContent).toContain("SKIP_WAITING");
   });
 
   it("precaches the /offline fallback page", () => {

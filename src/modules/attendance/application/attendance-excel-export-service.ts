@@ -3,7 +3,8 @@
  * Menghasilkan file Excel (.xlsx) resmi untuk rekapitulasi presensi pembelajaran kelas.
  */
 
-import ExcelJS from "exceljs";
+import type ExcelJS from "exceljs";
+import { createExcelWorkbook, sanitizeExcelFilename } from "@/shared/lib/excel-workbook";
 import { attendanceService } from "./attendance-service";
 import {
   filterClassAttendanceRecapByMonth,
@@ -63,7 +64,7 @@ export async function exportAttendanceRecapToExcel(
   const totalColumns = 14 + sessionCount;
   const lastColLetter = getExcelColumnLetter(totalColumns);
 
-  const wb = new ExcelJS.Workbook();
+  const wb = await createExcelWorkbook();
   wb.creator = "Ruang Pintar — School Digital Operating Platform";
   wb.created = new Date();
   wb.modified = new Date();
@@ -332,11 +333,12 @@ export async function exportAttendanceRecapToExcel(
   }
 
   const rawBuffer = await wb.xlsx.writeBuffer();
-  const buffer = Buffer.from(rawBuffer);
+  const buffer = Buffer.from(rawBuffer as ArrayBuffer);
   const base64 = buffer.toString("base64");
-  const sanitizedRombel = recap.rombel_nama.replace(/\s+/g, "_");
   const monthSuffix = monthKey && monthKey !== "ALL" ? `_${monthKey}` : "";
-  const filename = `Rekap_Presensi_${sanitizedRombel}_${recap.mata_pelajaran_kode}${monthSuffix}_${Date.now()}.xlsx`;
+  const filename = sanitizeExcelFilename(
+    `Rekap_Presensi_${recap.rombel_nama}_${recap.mata_pelajaran_kode}${monthSuffix}_${Date.now()}.xlsx`
+  );
 
   return { filename, buffer, base64 };
 }

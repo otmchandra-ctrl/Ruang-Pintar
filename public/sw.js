@@ -1,9 +1,9 @@
 // Ruang Pintar — Progressive Web App (PWA) Service Worker
-// Version: rp-sw-v3
+// Version: rp-sw-v4
 // Strict Invariants: Non-Negotiable CBT & Auth Network-Only Exemption
 
-const CACHE_NAME_STATIC = "rp-static-v3";
-const CACHE_NAME_PAGES = "rp-pages-v2";
+const CACHE_NAME_STATIC = "rp-static-v4";
+const CACHE_NAME_PAGES = "rp-pages-v3";
 
 const PRECACHE_ASSETS = [
   "/offline",
@@ -13,8 +13,6 @@ const PRECACHE_ASSETS = [
   "/icons/icon-512x512.png",
   "/icons/apple-touch-icon.png",
   "/manifest.json",
-  "/fonts/space-mono/space-mono-400.woff2",
-  "/fonts/space-mono/space-mono-700.woff2",
 ];
 
 // URLs or path patterns that must NEVER be cached (Strict Network-Only)
@@ -26,6 +24,7 @@ const NETWORK_ONLY_PATTERNS = [
   /\/logout/i,
   /\/ganti-password/i,
   /\/actions\//i,
+  /\/_next\/static\//i,
 ];
 
 // Helper: Check if request is strictly Network-Only
@@ -87,6 +86,13 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+// 2b. MESSAGE HANDLER (Immediate activation on update)
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
+});
+
 // 3. FETCH STRATEGY
 self.addEventListener("fetch", (event) => {
   const { request } = event;
@@ -133,10 +139,9 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // C. Static Next.js Bundles & Assets (_next/static, fonts, icons) -> Stale-While-Revalidate
+  // C. Brand, Fonts, & Static Icons (exclude /_next/static/ hashed chunks) -> Stale-While-Revalidate
   const url = new URL(request.url);
   const isStaticAsset =
-    url.pathname.startsWith("/_next/static/") ||
     url.pathname.startsWith("/fonts/") ||
     url.pathname.startsWith("/icons/") ||
     url.pathname.startsWith("/images/") ||

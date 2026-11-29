@@ -156,6 +156,8 @@ export function PwaRegister() {
   }, [runOfflineSync]);
 
   useEffect(() => {
+    let cleanupSw: (() => void) | undefined;
+
     // 1. Service Worker: Hanya didaftarkan di production/test, dilarang di development lokal
     if (typeof window !== "undefined" && "serviceWorker" in navigator) {
       if (process.env.NODE_ENV === "development") {
@@ -174,10 +176,57 @@ export function PwaRegister() {
           });
         }
       } else {
+        const hadController = Boolean(navigator.serviceWorker.controller);
+        let hasReloadedForUpdate = false;
+        let lastUpdateCheck = Date.now();
+        let activeRegistration: ServiceWorkerRegistration | undefined;
+
+        const handleControllerChange = () => {
+          if (hadController && !hasReloadedForUpdate) {
+            hasReloadedForUpdate = true;
+            window.location.reload();
+          }
+        };
+
+        navigator.serviceWorker.addEventListener?.("controllerchange", handleControllerChange);
+
+        const checkSwUpdate = () => {
+          const now = Date.now();
+          if (now - lastUpdateCheck < 60_000) return;
+          lastUpdateCheck = now;
+          activeRegistration?.update?.().catch(() => {});
+        };
+
+        const handleVisibilityChange = () => {
+          if (document.visibilityState === "visible") {
+            checkSwUpdate();
+          }
+        };
+
+        window.addEventListener("focus", checkSwUpdate);
+        document.addEventListener("visibilitychange", handleVisibilityChange);
+
         const registerServiceWorker = () => {
-          navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch((error) => {
-            console.warn("[PWA] Registrasi Service Worker gagal:", error);
-          });
+          navigator.serviceWorker
+            .register("/sw.js", { scope: "/" })
+            .then((registration) => {
+              activeRegistration = registration;
+              registration?.update?.().catch(() => {});
+              if (registration?.waiting) {
+                registration.waiting.postMessage({ type: "SKIP_WAITING" });
+              }
+              registration?.addEventListener?.("updatefound", () => {
+                const installing = registration.installing;
+                installing?.addEventListener?.("statechange", () => {
+                  if (installing.state === "installed" && navigator.serviceWorker.controller) {
+                    installing.postMessage({ type: "SKIP_WAITING" });
+                  }
+                });
+              });
+            })
+            .catch((error) => {
+              console.warn("[PWA] Registrasi Service Worker gagal:", error);
+            });
         };
 
         if (document.readyState === "complete") {
@@ -185,6 +234,13 @@ export function PwaRegister() {
         } else {
           window.addEventListener("load", registerServiceWorker);
         }
+
+        cleanupSw = () => {
+          navigator.serviceWorker.removeEventListener?.("controllerchange", handleControllerChange);
+          window.removeEventListener("focus", checkSwUpdate);
+          document.removeEventListener("visibilitychange", handleVisibilityChange);
+          window.removeEventListener("load", registerServiceWorker);
+        };
       }
     }
 
@@ -203,6 +259,7 @@ export function PwaRegister() {
     window.addEventListener("appinstalled", handleAppInstalled);
 
     return () => {
+      cleanupSw?.();
       window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt as EventListener);
       window.removeEventListener("appinstalled", handleAppInstalled);
     };

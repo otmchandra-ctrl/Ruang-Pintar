@@ -44,7 +44,7 @@ import {
   isFormatifAssessmentCategory,
 } from "../domain/assessment-types";
 import { ClassAttendanceRecapDTO } from "@/modules/attendance/domain/attendance-types";
-import { exportGradebookExcelAction } from "@/app/actions/assessment-actions";
+import { downloadExcelFromEndpoint } from "@/shared/lib/download-file";
 
 export interface UnifiedLedgerColumn {
   id: string; // unique key for col
@@ -649,26 +649,11 @@ export function UnifiedAcademicLedgerTable({
   const handleExportExcel = () => {
     startExportExcelTransition(async () => {
       try {
-        const res = await exportGradebookExcelAction(penugasanId);
-        if (res.success && res.data) {
-          const binaryString = window.atob(res.data.base64);
-          const len = binaryString.length;
-          const bytes = new Uint8Array(len);
-          for (let i = 0; i < len; i++) {
-            bytes[i] = binaryString.charCodeAt(i);
-          }
-          const blob = new Blob([bytes.buffer], {
-            type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-          });
-          const url = URL.createObjectURL(blob);
-          const link = document.createElement("a");
-          link.href = url;
-          link.download = res.data.filename;
-          document.body.appendChild(link);
-          link.click();
-          document.body.removeChild(link);
-          URL.revokeObjectURL(url);
-        } else {
+        const res = await downloadExcelFromEndpoint(
+          `/api/export/gradebook?penugasanId=${encodeURIComponent(penugasanId)}`,
+          `Daftar_Nilai_${gradebook.rombel_nama}_${gradebook.mata_pelajaran_nama}.xlsx`
+        );
+        if (!res.success) {
           alert(res.message || "Gagal mengunduh file Excel.");
         }
       } catch (err: unknown) {

@@ -24,6 +24,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { exportAttendanceRecapExcelAction } from "@/app/actions/attendance-actions";
+import { triggerBlobDownload } from "@/shared/lib/download-file";
 import { ClassAttendanceRecapDTO } from "../domain/attendance-types";
 import {
   extractAvailableMonths,
@@ -223,17 +224,11 @@ export function StudentAttendanceRecapTable({
           for (let i = 0; i < len; i++) {
             bytes[i] = binaryString.charCodeAt(i);
           }
-          const blob = new Blob([bytes.buffer], {
-            type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-          });
-          const url = URL.createObjectURL(blob);
-          const link = document.createElement("a");
-          link.href = url;
-          link.download = res.data.filename;
-          document.body.appendChild(link);
-          link.click();
-          document.body.removeChild(link);
-          URL.revokeObjectURL(url);
+          triggerBlobDownload(
+            bytes,
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            res.data.filename
+          );
         } else {
           alert(res.message || "Gagal mengunduh file Excel.");
         }

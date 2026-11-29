@@ -4,8 +4,13 @@
  * yang 100% kompatibel dan identik dengan format resmi referensi kurikulum sekolah.
  */
 
-import ExcelJS from "exceljs";
+import type ExcelJS from "exceljs";
 import { prisma } from "@/shared/infrastructure/database/prisma";
+import {
+  createExcelWorkbook,
+  sanitizeExcelFilename,
+  sanitizeWorksheetName,
+} from "@/shared/lib/excel-workbook";
 import { assessmentRepository } from "../infrastructure/assessment-repository";
 
 export interface GradebookExcelExportResult {
@@ -143,8 +148,8 @@ export async function exportGradebookToExcel(
   const semesterNama = semesterRaw.includes("GENAP") ? "GENAP" : "GANJIL";
   const kktpTarget = gradebook.kkm_default || 80;
 
-  // 5. Susun Dokumen ExcelJS
-  const wb = new ExcelJS.Workbook();
+  // 5. Susun Dokumen ExcelJS (Cloudflare Workers & Node compatible)
+  const wb = await createExcelWorkbook();
   wb.creator = "Ruang Pintar — School Digital Operating Platform";
   wb.lastModifiedBy = penugasan.guru.nama_lengkap;
   wb.created = new Date();
@@ -167,7 +172,7 @@ export async function exportGradebookToExcel(
   const isKka =
     penugasan.mata_pelajaran.nama.toUpperCase().includes("KODING") ||
     penugasan.mata_pelajaran.nama.toUpperCase().includes("KKA");
-  const mainSheetName = isKka ? "KKA Kelas X" : penugasan.rombel.nama;
+  const mainSheetName = sanitizeWorksheetName(isKka ? "KKA Kelas X" : penugasan.rombel.nama);
   const ws = wb.addWorksheet(mainSheetName);
 
   ws.columns = [
@@ -487,11 +492,11 @@ export async function exportGradebookToExcel(
   });
 
   const arrayBuffer = await wb.xlsx.writeBuffer();
-  const buffer = Buffer.from(arrayBuffer);
+  const buffer = Buffer.from(arrayBuffer as ArrayBuffer);
   const base64 = buffer.toString("base64");
-  const cleanRombel = penugasan.rombel.nama.replace(/\s+/g, "_");
-  const cleanMapel = penugasan.mata_pelajaran.nama.replace(/\s+/g, "_");
-  const filename = `Daftar_Nilai_${cleanRombel}_${cleanMapel}.xlsx`;
+  const filename = sanitizeExcelFilename(
+    `Daftar_Nilai_${penugasan.rombel.nama}_${penugasan.mata_pelajaran.nama}.xlsx`
+  );
 
   return {
     filename,
