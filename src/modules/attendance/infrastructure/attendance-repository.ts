@@ -413,6 +413,117 @@ export class AttendanceRepository {
   }
 
   /**
+   * Mengambil agregat kehadiran global untuk banyak penugasan mengajar sekaligus (anti N+1).
+   */
+  async getOverallAttendanceStatsBatch(
+    penugasanIds: string[],
+    sekolahId: string
+  ): Promise<
+    Record<
+      string,
+      {
+        total_sesi_terjadwal: number;
+        total_sesi_selesai: number;
+        total_presensi_diambil: number;
+        rata_rata_kehadiran: number;
+      }
+    >
+  > {
+    const emptyStats = {
+      total_sesi_terjadwal: 0,
+      total_sesi_selesai: 0,
+      total_presensi_diambil: 0,
+      rata_rata_kehadiran: 0,
+    };
+
+    if (penugasanIds.length === 0) {
+      return {};
+    }
+
+    const sessions = await prisma.sesiKelasAktual.findMany({
+      where: {
+        sekolah_id: sekolahId,
+        penugasan_mengajar_id: { in: penugasanIds },
+      },
+      select: {
+        id: true,
+        penugasan_mengajar_id: true,
+        rombel_id: true,
+        status: true,
+        presensi_siswa: {
+          select: { status: true },
+        },
+      },
+    });
+
+    const rombelIds = Array.from(new Set(sessions.map((s) => s.rombel_id)));
+    const studentCounts =
+      rombelIds.length > 0
+        ? await prisma.penempatanRombel.groupBy({
+            by: ["rombel_id"],
+            where: {
+              sekolah_id: sekolahId,
+              rombel_id: { in: rombelIds },
+              status: "AKTIF",
+            },
+            _count: { _all: true },
+          })
+        : [];
+
+    const rombelStudentCountMap = new Map<string, number>();
+    for (const row of studentCounts) {
+      rombelStudentCountMap.set(row.rombel_id, row._count._all);
+    }
+
+    const sessionsByPenugasan = new Map<string, typeof sessions>();
+    for (const s of sessions) {
+      const list = sessionsByPenugasan.get(s.penugasan_mengajar_id);
+      if (list) list.push(s);
+      else sessionsByPenugasan.set(s.penugasan_mengajar_id, [s]);
+    }
+
+    const result: Record<string, typeof emptyStats> = {};
+    for (const penugasanId of penugasanIds) {
+      const list = sessionsByPenugasan.get(penugasanId);
+      if (!list || list.length === 0) {
+        result[penugasanId] = { ...emptyStats };
+        continue;
+      }
+
+      const total_sesi_terjadwal = list.length;
+      let total_sesi_selesai = 0;
+      let total_presensi_diambil = 0;
+      let percentageSum = 0;
+
+      for (const s of list) {
+        if (s.status === "SELESAI") total_sesi_selesai++;
+        const records = s.presensi_siswa;
+        if (records.length > 0) {
+          total_presensi_diambil++;
+          const totalSiswa = records.length || rombelStudentCountMap.get(s.rombel_id) || 0;
+          let hadirCount = 0;
+          for (const r of records) {
+            if (r.status === "HADIR" || r.status === "TERLAMBAT" || r.status === "DISPENSASI") {
+              hadirCount++;
+            }
+          }
+          percentageSum += totalSiswa > 0 ? Math.round((hadirCount / totalSiswa) * 100) : 0;
+        }
+      }
+
+      result[penugasanId] = {
+        total_sesi_terjadwal,
+        total_sesi_selesai,
+        total_presensi_diambil,
+        rata_rata_kehadiran:
+          total_presensi_diambil > 0 ? Math.round(percentageSum / total_presensi_diambil) : 0,
+      };
+    }
+
+    return result;
+  }
+
+  /**
    * Mengambil rekapitulasi kehadiran seluruh siswa pada satu penugasan mengajar rombel (M12).
    */
   async getClassAttendanceRecap(

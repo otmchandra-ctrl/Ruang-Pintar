@@ -114,10 +114,20 @@ export default async function SchoolManagementPage(props: SchoolManagementPagePr
     ? true
     : await checkPermission("academic.structure.manage", { sekolah_id: effectiveSekolahId });
 
+  const isOwnerTeacher = user.peran_dasar === "TEACHER" && Boolean(user.is_owner_tenant);
+  const canAccessSchoolManagement =
+    isSuperAdmin || user.peran_dasar === "SCHOOL_STAFF" || isOwnerTeacher;
+
+  if (!canAccessSchoolManagement && !canManageSchool && !canManageStructure) {
+    redirect("/dashboard");
+  }
+
   // Jika tidak memiliki izin lihat profil maupun struktur -> redirect
   if (!canViewSchool && !canViewStructure) {
     redirect("/dashboard");
   }
+
+  const canViewBilling = isSuperAdmin || user.peran_dasar === "SCHOOL_STAFF" || isOwnerTeacher;
 
   // Pengambilan Data Sesuai Izin dengan penanganan graceful jika ID sekolah tidak ditemukan
   let profile;
@@ -239,6 +249,7 @@ export default async function SchoolManagementPage(props: SchoolManagementPagePr
           canManageSchool={canManageSchool}
           canViewStructure={canViewStructure}
           canManageStructure={canManageStructure}
+          canViewBilling={canViewBilling}
           initialTab={searchParams?.tab || "profil"}
         />
       </div>

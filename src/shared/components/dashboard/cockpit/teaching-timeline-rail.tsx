@@ -18,6 +18,7 @@ import { AnnouncementItem } from "@/modules/communication/domain/communication-t
 import { SessionAttendanceModal } from "@/modules/attendance/presentation/session-attendance-modal";
 import { Toast, ToastType } from "@/shared/components/ui/toast";
 import { ensureAndGetTodaySessionAction } from "@/app/actions/class-session-actions";
+import { getCurrentHHMMInTimezone } from "@/shared/lib/date-utils";
 import { TeacherLiveBadge } from "./teacher-live-badge";
 
 export interface UpcomingCalendarEvent {
@@ -77,12 +78,12 @@ export function TeachingTimelineRail({
     };
   }, [currentTimeOverride]);
 
-  const currentMinutes = currentTime.getHours() * 60 + currentTime.getMinutes();
-
   const parseTimeToMinutes = (timeStr: string) => {
     const [h, m] = timeStr.split(":").map(Number);
     return (h || 0) * 60 + (m || 0);
   };
+
+  const currentMinutes = parseTimeToMinutes(getCurrentHHMMInTimezone(currentTime, "Asia/Jakarta"));
 
   const blocksWithStatus = mergedBlocks.map((block) => {
     const startM = parseTimeToMinutes(block.jam_mulai);

@@ -122,6 +122,9 @@ export function ClassAssessmentTabView({
   const totalSumatif = assessments.filter((a) => !isFormatifAssessmentCategory(a.kategori)).length;
   const rataRataKelas = gradebook.statistics.rata_rata_kelas ?? "-";
   const tuntasKktpPersen = gradebook.statistics.persentase_tuntas_kktp ?? "-";
+  const totalTuntas = gradebook.statistics.total_tuntas;
+  const totalRemidi = gradebook.statistics.total_remidi ?? 0;
+  const totalBelumDinilai = gradebook.statistics.total_belum_dinilai ?? 0;
 
   return (
     <div className="space-y-6">
@@ -188,7 +191,9 @@ export function ClassAssessmentTabView({
             {tuntasKktpPersen !== "-" ? `${tuntasKktpPersen}%` : "-"}
           </div>
           <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
-            Ambang batas KKTP {gradebook.kkm_default}
+            {totalTuntas !== undefined
+              ? `${totalTuntas} tuntas · ${totalRemidi} remidi · ${totalBelumDinilai} belum dinilai`
+              : `Ambang batas KKTP ${gradebook.kkm_default}`}
           </p>
         </div>
       </div>

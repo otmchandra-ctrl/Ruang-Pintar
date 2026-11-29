@@ -32,11 +32,17 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default async function PresensiKelasPage() {
+export default async function PresensiKelasPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ quick?: string }>;
+}) {
   const user = await requireAuth();
   if (!user.sekolah_id) {
     redirect("/dashboard");
   }
+  const sp = searchParams ? await searchParams : undefined;
+  const isQuick = sp?.quick === "1";
 
   // Capability bundle if SCHOOL_STAFF or TEACHER
   const staffCapabilities =
@@ -82,23 +88,30 @@ export default async function PresensiKelasPage() {
     schoolProfileService.getProfile(user.sekolah_id),
   ]);
 
-  // Ambil statistik kehadiran per penugasan mengajar
-  const classesWithStats: ClassAttendanceCardItem[] = await Promise.all(
-    assignments.map(async (a) => {
-      const stats = await attendanceService.getOverallAttendanceStats(a.id, user.sekolah_id!);
-      return {
-        penugasanId: a.id,
-        rombelId: a.rombel_id,
-        rombelNama: a.rombel_nama,
-        tingkatNama: a.tingkat_nama,
-        mapelId: a.mata_pelajaran_id,
-        mapelNama: a.mata_pelajaran_nama,
-        mapelKode: a.mata_pelajaran_kode,
-        guruNama: a.guru_nama,
-        stats,
-      };
-    })
+  // Ambil statistik kehadiran seluruh penugasan secara batch (2 query, tanpa N+1)
+  const statsByPenugasan = await attendanceService.getOverallAttendanceStatsBatch(
+    assignments.map((a) => a.id),
+    user.sekolah_id!
   );
+
+  const classesWithStats: ClassAttendanceCardItem[] = assignments.map((a) => ({
+    penugasanId: a.id,
+    rombelId: a.rombel_id,
+    rombelNama: a.rombel_nama,
+    tingkatNama: a.tingkat_nama,
+    mapelId: a.mata_pelajaran_id,
+    mapelNama: a.mata_pelajaran_nama,
+    mapelKode: a.mata_pelajaran_kode,
+    guruNama: a.guru_nama,
+    stats: statsByPenugasan[a.id] ?? {
+      total_sesi_terjadwal: 0,
+      total_sesi_selesai: 0,
+      total_presensi_diambil: 0,
+      rata_rata_kehadiran: 0,
+    },
+  }));
+
+  const initialSessionId = isQuick ? sessions.find((s) => s.status === "DIMULAI")?.id : undefined;
 
   return (
     <AcademicShell
@@ -112,6 +125,7 @@ export default async function PresensiKelasPage() {
         schoolName={schoolProfile.nama}
         canManage={isTeacher || canRecordAttendance || isAdmin}
         isAdmin={isAdmin}
+        initialSessionId={initialSessionId}
       />
     </AcademicShell>
   );

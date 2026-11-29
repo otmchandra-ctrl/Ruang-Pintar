@@ -67,11 +67,11 @@
     var(--font-plus-jakarta), var(--font-lexend), "Plus Jakarta Sans", "Lexend", -apple-system,
     BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono:
-    "Space Mono Local", var(--font-space-mono), "Space Mono", ui-monospace, SFMono-Regular, Menlo,
-    Monaco, Consolas, "Liberation Mono", monospace;
+    var(--font-plus-jakarta), var(--font-lexend), "Plus Jakarta Sans", "Lexend", -apple-system,
+    BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-teacher-identity:
-    "Space Mono Local", var(--font-space-mono), "Space Mono", ui-monospace, SFMono-Regular, Menlo,
-    Monaco, Consolas, "Liberation Mono", monospace;
+    var(--font-plus-jakarta), var(--font-lexend), "Plus Jakarta Sans", "Lexend", -apple-system,
+    BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-lato: var(--font-lato), "Lato", sans-serif;
   --font-roboto-mono: var(--font-roboto-mono), "Roboto Mono", monospace;
   --font-century: var(--font-lexend), "Lexend", sans-serif;
@@ -88,43 +88,23 @@ body {
 }
 
 /* ==========================================================================
-   Teacher Workspace Scoped Typography (Identity: Space Mono)
-   Stage UI-03 Canonical Standard: Hero greeting, card titles, widget titles,
-   KPI numbers, stats, and explicit monospace data elements.
+   Teacher Workspace Scoped Typography (Plus Jakarta Sans + Tabular Figures)
+   Menggantikan Space Mono yang memakan ruang dan menyulitkan keterbacaan
    ========================================================================== */
-html.teacher-workspace h1,
-html.teacher-workspace h2,
-html.teacher-workspace h3,
-html.teacher-workspace h4,
-html.teacher-workspace h5,
-html.teacher-workspace h6,
-html.teacher-workspace .teacher-hero-title,
 html.teacher-workspace .teacher-stat,
-html.teacher-workspace .card-title,
-html.teacher-workspace .widget-title,
 html.teacher-workspace .kpi-number,
-html.teacher-workspace .section-heading,
-html.teacher-workspace .font-mono,
-.teacher-workspace h1,
-.teacher-workspace h2,
-.teacher-workspace h3,
-.teacher-workspace h4,
-.teacher-workspace h5,
-.teacher-workspace h6,
-.teacher-workspace .teacher-hero-title,
 .teacher-workspace .teacher-stat,
-.teacher-workspace .card-title,
-.teacher-workspace .widget-title,
 .teacher-workspace .kpi-number,
-.teacher-workspace .section-heading,
-.teacher-workspace .font-mono,
-.font-mono,
+table,
+.font-mono {
+  font-variant-numeric: tabular-nums;
+}
+
 .academic-mono,
 .font-space-mono {
   font-family:
     "Space Mono Local", var(--font-space-mono), "Space Mono", ui-monospace, SFMono-Regular, Menlo,
-    Monaco, Consolas, "Liberation Mono", monospace !important;
-  letter-spacing: -0.02em;
+    Monaco, Consolas, "Liberation Mono", monospace;
 }
 
 /* Dialog & Modal headings strictly adhere to clean sans-serif */

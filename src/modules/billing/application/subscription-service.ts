@@ -299,6 +299,10 @@ export class SubscriptionService {
    * Simulasi pembayaran sukses instan untuk mode demo/pengujian
    */
   async simulatePaymentSuccess(orderId: string, userId: string): Promise<SubscriptionOrderDTO> {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("Simulasi pembayaran dinonaktifkan di lingkungan produksi.");
+    }
+
     const order = await prisma.transaksiLangganan.findFirst({
       where: { order_id: orderId, pengguna_id: userId },
       include: { pengguna: true },

@@ -49,44 +49,91 @@ export class LearningRepository {
 
     const assignments = await prisma.penugasanMengajar.findMany({
       where,
-      include: {
-        guru: true,
+      select: {
+        id: true,
+        guru_id: true,
+        rombel_id: true,
+        mata_pelajaran_id: true,
+        jumlah_jam_minggu: true,
+        status: true,
+        guru: { select: { nama_lengkap: true } },
         rombel: {
-          include: {
-            tingkat: true,
-            penempatan_rombel: {
-              where: { status: "AKTIF" },
-            },
+          select: {
+            nama: true,
+            tingkat: { select: { nama: true } },
             penugasan_wali: {
               where: { status: "AKTIF" },
-              include: { guru: { select: { nama_lengkap: true } } },
+              select: { guru: { select: { nama_lengkap: true } } },
+              take: 1,
             },
           },
         },
-        mata_pelajaran: true,
-        tahun_ajaran: true,
-        semester: true,
-        lingkup_materi: {
-          where: { status: "AKTIF" },
-          select: { id: true },
-        },
-        publikasi_materi: {
-          where: { status: "DITERBITKAN" },
-          select: { id: true },
-        },
-        publikasi_tugas: {
-          where: { status: "DITERBITKAN" },
-          select: { id: true },
-        },
-        administrasi_pembelajaran: {
-          select: { id: true },
-        },
+        mata_pelajaran: { select: { nama: true, kode: true } },
+        tahun_ajaran: { select: { nama: true } },
+        semester: { select: { nama: true } },
         jadwal_pelajaran: {
           select: { hari: true, slot_waktu: true },
         },
       },
       orderBy: [{ rombel: { nama: "asc" } }, { mata_pelajaran: { nama: "asc" } }],
     });
+
+    const penugasanIds = assignments.map((a) => a.id);
+    const rombelIds = Array.from(new Set(assignments.map((a) => a.rombel_id)));
+
+    const [siswaCounts, babCounts, materiCounts, tugasCounts, sesiCounts] =
+      penugasanIds.length > 0
+        ? await Promise.all([
+            prisma.penempatanRombel.groupBy({
+              by: ["rombel_id"],
+              where: { sekolah_id: sekolahId, rombel_id: { in: rombelIds }, status: "AKTIF" },
+              _count: { _all: true },
+            }),
+            prisma.lingkupMateri.groupBy({
+              by: ["penugasan_mengajar_id"],
+              where: {
+                sekolah_id: sekolahId,
+                penugasan_mengajar_id: { in: penugasanIds },
+                status: "AKTIF",
+              },
+              _count: { _all: true },
+            }),
+            prisma.publikasiMateri.groupBy({
+              by: ["penugasan_mengajar_id"],
+              where: {
+                sekolah_id: sekolahId,
+                penugasan_mengajar_id: { in: penugasanIds },
+                status: "DITERBITKAN",
+              },
+              _count: { _all: true },
+            }),
+            prisma.publikasiTugas.groupBy({
+              by: ["penugasan_mengajar_id"],
+              where: {
+                sekolah_id: sekolahId,
+                penugasan_mengajar_id: { in: penugasanIds },
+                status: "DITERBITKAN",
+              },
+              _count: { _all: true },
+            }),
+            prisma.sesiKelasAktual.groupBy({
+              by: ["penugasan_mengajar_id"],
+              where: {
+                sekolah_id: sekolahId,
+                penugasan_mengajar_id: { in: penugasanIds },
+              },
+              _count: { _all: true },
+            }),
+          ])
+        : [[], [], [], [], []];
+
+    const siswaCountMap = new Map(siswaCounts.map((r) => [r.rombel_id, r._count._all]));
+    const babCountMap = new Map(babCounts.map((r) => [r.penugasan_mengajar_id, r._count._all]));
+    const materiCountMap = new Map(
+      materiCounts.map((r) => [r.penugasan_mengajar_id, r._count._all])
+    );
+    const tugasCountMap = new Map(tugasCounts.map((r) => [r.penugasan_mengajar_id, r._count._all]));
+    const sesiCountMap = new Map(sesiCounts.map((r) => [r.penugasan_mengajar_id, r._count._all]));
 
     const hariMap: Record<number, string> = {
       1: "SENIN",
@@ -166,11 +213,11 @@ export class LearningRepository {
         semester_nama: a.semester?.nama || null,
         jumlah_jam_minggu: a.jumlah_jam_minggu,
         status: a.status,
-        total_siswa: a.rombel.penempatan_rombel.length,
-        total_bab: a.lingkup_materi.length,
-        total_materi: a.publikasi_materi.length,
-        total_tugas: a.publikasi_tugas.length,
-        total_jurnal: a.administrasi_pembelajaran.length,
+        total_siswa: siswaCountMap.get(a.rombel_id) ?? 0,
+        total_bab: babCountMap.get(a.id) ?? 0,
+        total_materi: materiCountMap.get(a.id) ?? 0,
+        total_tugas: tugasCountMap.get(a.id) ?? 0,
+        total_jurnal: sesiCountMap.get(a.id) ?? 0,
         jadwal_hari_ini: todaySchedule
           ? `${todaySchedule.slot_waktu.jam_mulai} - ${todaySchedule.slot_waktu.jam_selesai}`
           : null,

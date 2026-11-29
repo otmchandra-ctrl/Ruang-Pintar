@@ -60,6 +60,7 @@ interface MateriHubViewProps {
   canManage: boolean;
   teacherName: string;
   isAdmin: boolean;
+  initialSearchQuery?: string;
 }
 
 type MaterialFilterType = "ALL" | "DOKUMEN" | "TAUTAN" | "TEKS" | "VIDEO" | "DRAF";
@@ -72,6 +73,7 @@ export function MateriHubView({
   canManage,
   teacherName: _teacherName,
   isAdmin: _isAdmin,
+  initialSearchQuery = "",
 }: MateriHubViewProps) {
   const router = useRouter();
   const [toast, setToast] = useState<{ message: string; type: ToastType } | null>(null);
@@ -82,7 +84,7 @@ export function MateriHubView({
   // -------------------------------------------------------------
   // 1. FILTER, SEARCH, ACTIVE CHAPTER & VIEW MODE
   // -------------------------------------------------------------
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(initialSearchQuery);
   const [typeFilter, setTypeFilter] = useState<MaterialFilterType>("ALL");
   const [selectedBabId, setSelectedBabId] = useState<string>("ALL");
   const [viewMode, setViewMode] = useState<MaterialViewMode>("list");

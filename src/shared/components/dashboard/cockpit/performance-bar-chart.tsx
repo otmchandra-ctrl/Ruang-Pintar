@@ -51,7 +51,7 @@ export function PerformanceBarChart({
           <div className="flex items-end justify-between gap-4 mt-4">
             <div>
               <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500 block">
-                Kelas dengan Ketuntasan Tertinggi
+                Rata-Rata Nilai Tertinggi
               </span>
               <div className="flex items-baseline gap-2 mt-0.5">
                 <span className="font-mono text-3xl sm:text-4xl font-black text-slate-900 dark:text-white tracking-tight">

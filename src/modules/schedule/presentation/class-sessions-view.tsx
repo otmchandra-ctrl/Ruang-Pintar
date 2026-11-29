@@ -419,7 +419,8 @@ export function ClassSessionsView({
                 </span>
               </div>
               <span className="text-[10px] sm:text-xs text-slate-400 dark:text-slate-500 block truncate mt-0.5">
-                {rombels.length} rombel terlayani
+                {isTeacher ? new Set(assignments.map((a) => a.rombel_id)).size : rombels.length}{" "}
+                rombel terlayani
               </span>
             </div>
           </div>

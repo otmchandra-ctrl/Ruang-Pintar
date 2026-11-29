@@ -175,6 +175,26 @@ export class AttendanceService {
   }
 
   /**
+   * Mengambil agregat kehadiran banyak penugasan sekaligus untuk menghindari query N+1.
+   */
+  async getOverallAttendanceStatsBatch(
+    penugasanIds: string[],
+    sekolahId: string
+  ): Promise<
+    Record<
+      string,
+      {
+        total_sesi_terjadwal: number;
+        total_sesi_selesai: number;
+        total_presensi_diambil: number;
+        rata_rata_kehadiran: number;
+      }
+    >
+  > {
+    return this.repository.getOverallAttendanceStatsBatch(penugasanIds, sekolahId);
+  }
+
+  /**
    * Mengambil rekapitulasi kehadiran per siswa untuk penugasan mengajar rombel tertentu.
    */
   async getClassAttendanceRecap(

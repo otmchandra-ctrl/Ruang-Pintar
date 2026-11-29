@@ -233,16 +233,18 @@ export function TenantBillingDashboardView({
               <span>Tingkatkan / Perpanjang Paket</span>
               <ArrowUpRight className="size-4 opacity-70" />
             </button>
-            <button
-              type="button"
-              onClick={handleSimulatePayment}
-              disabled={isPending}
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all cursor-pointer"
-              title="Simulasi pelunasan pembayaran instan untuk keperluan pengujian"
-            >
-              <RefreshCw className={`size-3.5 ${isPending ? "animate-spin" : ""}`} />
-              <span>Simulasi Lunas</span>
-            </button>
+            {process.env.NODE_ENV !== "production" && (
+              <button
+                type="button"
+                onClick={handleSimulatePayment}
+                disabled={isPending}
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all cursor-pointer"
+                title="Simulasi pelunasan pembayaran instan untuk keperluan pengujian"
+              >
+                <RefreshCw className={`size-3.5 ${isPending ? "animate-spin" : ""}`} />
+                <span>Simulasi Lunas</span>
+              </button>
+            )}
           </div>
         </div>
       </div>

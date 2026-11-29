@@ -839,22 +839,22 @@ export function UnifiedAcademicLedgerTable({
             <thead className="sticky top-0 z-30 shadow-xs select-none">
               {/* HEADER ROW 1: MAJOR CATEGORIES */}
               <tr className="bg-slate-100 dark:bg-slate-800 border-b border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-bold uppercase tracking-wider text-[11px]">
-                {/* 1. Sticky Identity Columns */}
+                {/* 1. Sticky Identity Columns (Desktop freezes No + NIS + Nama; Mobile <768px freezes only Nama Siswa max 140px) */}
                 <th
                   rowSpan={3}
-                  className="py-2 px-2.5 text-center border-r border-slate-300 dark:border-slate-700 sticky left-0 z-40 bg-slate-100 dark:bg-slate-800 w-10 min-w-[40px]"
+                  className="hidden md:table-cell py-2 px-2.5 text-center border-r border-slate-300 dark:border-slate-700 md:sticky md:left-0 z-40 bg-slate-100 dark:bg-slate-800 w-10 min-w-[40px]"
                 >
                   No
                 </th>
                 <th
                   rowSpan={3}
-                  className="py-2 px-3 border-r border-slate-300 dark:border-slate-700 sticky left-[40px] z-40 bg-slate-100 dark:bg-slate-800 w-28 min-w-[110px]"
+                  className="hidden md:table-cell py-2 px-3 border-r border-slate-300 dark:border-slate-700 md:sticky md:left-[40px] z-40 bg-slate-100 dark:bg-slate-800 w-28 min-w-[110px]"
                 >
                   NIS / NISN
                 </th>
                 <th
                   rowSpan={3}
-                  className="py-2 px-3 border-r-2 border-slate-400 dark:border-slate-600 sticky left-[150px] z-40 bg-slate-100 dark:bg-slate-800 shadow-[2px_0_5px_rgba(0,0,0,0.04)] dark:shadow-[2px_0_5px_rgba(0,0,0,0.3)] min-w-[180px] max-w-[220px]"
+                  className="py-2 px-3 border-r-2 border-slate-400 dark:border-slate-600 sticky left-0 md:left-[150px] z-40 bg-slate-100 dark:bg-slate-800 shadow-[2px_0_5px_rgba(0,0,0,0.04)] dark:shadow-[2px_0_5px_rgba(0,0,0,0.3)] min-w-[120px] max-w-[140px] sm:max-w-[165px] md:min-w-[180px] md:max-w-[220px]"
                 >
                   Nama Siswa
                 </th>
@@ -1105,13 +1105,13 @@ export function UnifiedAcademicLedgerTable({
                       key={row.siswa_id}
                       className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors group text-[11px]"
                     >
-                      {/* Sticky 1: No */}
-                      <td className="py-2 px-2 text-center text-slate-400 dark:text-slate-500 font-mono border-r border-slate-200 dark:border-slate-800 sticky left-0 z-20 bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-850">
+                      {/* Sticky 1: No (Desktop only) */}
+                      <td className="hidden md:table-cell py-2 px-2 text-center text-slate-400 dark:text-slate-500 font-mono border-r border-slate-200 dark:border-slate-800 md:sticky md:left-0 z-20 bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-850">
                         {row.nomor_absen || idx + 1}
                       </td>
 
-                      {/* Sticky 2: NIS / NISN */}
-                      <td className="py-2 px-2.5 font-mono text-slate-600 dark:text-slate-300 border-r border-slate-200 dark:border-slate-800 sticky left-[40px] z-20 bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-850">
+                      {/* Sticky 2: NIS / NISN (Desktop only) */}
+                      <td className="hidden md:table-cell py-2 px-2.5 font-mono text-slate-600 dark:text-slate-300 border-r border-slate-200 dark:border-slate-800 md:sticky md:left-[40px] z-20 bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-850">
                         <div className="font-semibold text-slate-700 dark:text-slate-200">
                           {row.nis || "-"}
                         </div>
@@ -1123,7 +1123,7 @@ export function UnifiedAcademicLedgerTable({
                       </td>
 
                       {/* Sticky 3: Nama Siswa */}
-                      <td className="py-2 px-3 font-bold text-slate-900 dark:text-white border-r-2 border-slate-400 dark:border-slate-700 sticky left-[150px] z-20 bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-850 shadow-[2px_0_5px_rgba(0,0,0,0.04)] dark:shadow-[2px_0_5px_rgba(0,0,0,0.3)] truncate max-w-[220px]">
+                      <td className="py-2 px-3 font-bold text-slate-900 dark:text-white border-r-2 border-slate-400 dark:border-slate-700 sticky left-0 md:left-[150px] z-20 bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-850 shadow-[2px_0_5px_rgba(0,0,0,0.04)] dark:shadow-[2px_0_5px_rgba(0,0,0,0.3)] truncate max-w-[140px] sm:max-w-[165px] md:max-w-[220px]">
                         <span title={row.nama_lengkap}>{row.nama_lengkap}</span>
                       </td>
 
@@ -1328,9 +1328,10 @@ export function UnifiedAcademicLedgerTable({
             <tfoot className="sticky bottom-0 z-20 bg-slate-100 dark:bg-slate-850 border-t-2 border-slate-400 dark:border-slate-700 font-semibold text-[10px] text-slate-700 dark:text-slate-300 select-none">
               <tr>
                 <td
-                  colSpan={3}
-                  className="py-2 px-3 text-right font-bold uppercase tracking-wider border-r-2 border-slate-400 dark:border-slate-700 sticky left-0 z-20 bg-slate-100 dark:bg-slate-850 text-slate-800 dark:text-slate-200 shadow-[2px_0_5px_rgba(0,0,0,0.04)] dark:shadow-[2px_0_5px_rgba(0,0,0,0.3)]"
-                >
+                  colSpan={2}
+                  className="hidden md:table-cell py-2 px-2 border-r border-slate-200 dark:border-slate-700 md:sticky md:left-0 z-20 bg-slate-100 dark:bg-slate-850"
+                />
+                <td className="py-2 px-3 text-right font-bold uppercase tracking-wider border-r-2 border-slate-400 dark:border-slate-700 sticky left-0 md:left-[150px] z-20 bg-slate-100 dark:bg-slate-850 text-slate-800 dark:text-slate-200 shadow-[2px_0_5px_rgba(0,0,0,0.04)] dark:shadow-[2px_0_5px_rgba(0,0,0,0.3)]">
                   Rerata Kelas
                 </td>
 

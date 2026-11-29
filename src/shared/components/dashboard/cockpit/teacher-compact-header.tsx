@@ -6,8 +6,31 @@ import { Clock } from "lucide-react";
 /**
  * Format tanggal lengkap Indonesia (e.g., "Senin, 06 Oktober 2026")
  */
+const JAKARTA_TZ = "Asia/Jakarta";
+
+function getJakartaParts(d: Date) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: JAKARTA_TZ,
+    weekday: "short",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(d);
+  const get = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value || "";
+  return {
+    day: get("day"),
+    hh: get("hour") === "24" ? "00" : get("hour"),
+    mm: get("minute"),
+  };
+}
+
 export function formatFullIndonesianDate(d: Date): string {
   const raw = d.toLocaleDateString("id-ID", {
+    timeZone: JAKARTA_TZ,
     weekday: "long",
     day: "2-digit",
     month: "long",
@@ -21,8 +44,7 @@ export function formatFullIndonesianDate(d: Date): string {
  * Format waktu WIB (e.g., "16:42 WIB")
  */
 export function formatTimeWIB(d: Date): string {
-  const hh = String(d.getHours()).padStart(2, "0");
-  const mm = String(d.getMinutes()).padStart(2, "0");
+  const { hh, mm } = getJakartaParts(d);
   return `${hh}:${mm} WIB`;
 }
 
@@ -30,11 +52,13 @@ export function formatTimeWIB(d: Date): string {
  * Format badge live (e.g., "Sen, 06 Okt • 16:42 WIB")
  */
 export function formatLiveDateBadge(d: Date): string {
-  const dayShort = d.toLocaleDateString("id-ID", { weekday: "short" }).replace(/\.$/, "");
-  const dayNum = String(d.getDate()).padStart(2, "0");
-  const monthShort = d.toLocaleDateString("id-ID", { month: "short" }).replace(/\.$/, "");
-  const hh = String(d.getHours()).padStart(2, "0");
-  const mm = String(d.getMinutes()).padStart(2, "0");
+  const dayShort = d
+    .toLocaleDateString("id-ID", { timeZone: JAKARTA_TZ, weekday: "short" })
+    .replace(/\.$/, "");
+  const monthShort = d
+    .toLocaleDateString("id-ID", { timeZone: JAKARTA_TZ, month: "short" })
+    .replace(/\.$/, "");
+  const { day: dayNum, hh, mm } = getJakartaParts(d);
 
   const capDay = dayShort.charAt(0).toUpperCase() + dayShort.slice(1);
   const capMonth = monthShort.charAt(0).toUpperCase() + monthShort.slice(1);

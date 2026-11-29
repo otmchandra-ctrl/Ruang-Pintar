@@ -661,6 +661,30 @@ export class ScheduleRepository {
     };
   }
 
+  async autoCloseExpiredSessions(
+    sekolah_id: string,
+    beforeDate: Date,
+    guru_id?: string
+  ): Promise<number> {
+    const where: any = {
+      sekolah_id,
+      status: "DIMULAI",
+      tanggal: { lt: beforeDate },
+    };
+    if (guru_id) {
+      where.OR = [{ guru_id }, { guru_pengganti_id: guru_id }];
+    }
+
+    const res = await this.db.sesiKelasAktual.updateMany({
+      where,
+      data: {
+        status: "SELESAI",
+        jam_selesai_aktual: new Date(),
+      },
+    });
+    return res.count;
+  }
+
   async listSessions(
     sekolah_id: string,
     filters?: {

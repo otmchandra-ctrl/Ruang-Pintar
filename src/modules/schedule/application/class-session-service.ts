@@ -4,6 +4,7 @@
 
 import { recordAuditEvent } from "@/shared/infrastructure/audit/audit-logger";
 import { prisma } from "@/shared/infrastructure/database/prisma";
+import { getStartOfDayInTimezone } from "@/shared/lib/date-utils";
 import { ClassSessionDTO, OpenClassSessionInput } from "../domain/schedule-types";
 import {
   ClassSessionNotFoundError,
@@ -24,6 +25,11 @@ export class ClassSessionService {
       status?: string;
     }
   ): Promise<ClassSessionDTO[]> {
+    // Tutup otomatis sesi DIMULAI yang tersisa dari hari sebelumnya (berdasarkan tanggal Asia/Jakarta)
+    if (typeof this.repository.autoCloseExpiredSessions === "function") {
+      const todayStartWib = getStartOfDayInTimezone(new Date(), "Asia/Jakarta");
+      await this.repository.autoCloseExpiredSessions(sekolah_id, todayStartWib, filters?.guru_id);
+    }
     return this.repository.listSessions(sekolah_id, filters);
   }
 

@@ -481,41 +481,54 @@ export function ClassSummaryTab({
               )}
             </div>
 
-            {/* Angka & Progress Bar Biru */}
-            <div className="space-y-2 relative z-10">
-              <div className="flex items-baseline justify-between gap-1">
-                <div className="flex items-baseline gap-1.5">
-                  <span className="font-mono text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-                    {taskStats.percent}%
-                  </span>
-                  <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                    Tingkat Penyerahan
-                  </span>
+            {/* Angka & Progress Bar Biru / Empty State */}
+            {taskStats.totalTugasDiterbitkan > 0 ? (
+              <>
+                <div className="space-y-2 relative z-10">
+                  <div className="flex items-baseline justify-between gap-1">
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="font-mono text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                        {taskStats.percent}%
+                      </span>
+                      <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                        Tingkat Penyerahan
+                      </span>
+                    </div>
+                    <span className="text-[11px] font-mono font-bold text-[#2563EB] dark:text-blue-400">
+                      {taskStats.sudahMengerjakan}/{totalSiswaCount}
+                    </span>
+                  </div>
+
+                  {/* Light Neon Glass Progress Bar */}
+                  <div className="relative w-full h-2.5 sm:h-3 rounded-full bg-slate-100/90 dark:bg-slate-800/90 p-[2px] backdrop-blur-md border border-white/80 dark:border-white/10 shadow-[inset_0_1px_2.5px_rgba(0,0,0,0.08),0_1px_3px_rgba(0,0,0,0.02)] flex items-center overflow-hidden">
+                    <div className="absolute inset-x-0 top-0 h-[45%] bg-gradient-to-b from-white/40 to-transparent pointer-events-none z-20 rounded-t-full" />
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-blue-600 via-blue-500 to-indigo-500 shadow-[0_0_12px_rgba(37,99,235,0.45)] transition-all duration-700 relative z-10"
+                      style={{
+                        width: `${Math.min(100, Math.max(0, taskStats.percent))}%`,
+                      }}
+                    />
+                  </div>
                 </div>
-                <span className="text-[11px] font-mono font-bold text-[#2563EB] dark:text-blue-400">
-                  {taskStats.sudahMengerjakan}/{totalSiswaCount}
-                </span>
-              </div>
 
-              {/* Light Neon Glass Progress Bar */}
-              <div className="relative w-full h-2.5 sm:h-3 rounded-full bg-slate-100/90 dark:bg-slate-800/90 p-[2px] backdrop-blur-md border border-white/80 dark:border-white/10 shadow-[inset_0_1px_2.5px_rgba(0,0,0,0.08),0_1px_3px_rgba(0,0,0,0.02)] flex items-center overflow-hidden">
-                <div className="absolute inset-x-0 top-0 h-[45%] bg-gradient-to-b from-white/40 to-transparent pointer-events-none z-20 rounded-t-full" />
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-blue-600 via-blue-500 to-indigo-500 shadow-[0_0_12px_rgba(37,99,235,0.45)] transition-all duration-700 relative z-10"
-                  style={{
-                    width: `${Math.min(100, Math.max(0, taskStats.percent))}%`,
-                  }}
-                />
+                {/* Sub-info */}
+                <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px] font-mono text-slate-500 dark:text-slate-400 relative z-10">
+                  <span className="text-[#2563EB] dark:text-blue-400 font-bold">
+                    ● {taskStats.sudahMengerjakan} Tuntas
+                  </span>
+                  <span className="text-slate-400">● {taskStats.belumMengerjakan} Belum</span>
+                </div>
+              </>
+            ) : (
+              <div className="py-4 px-3 rounded-2xl bg-slate-50/80 dark:bg-slate-800/50 border border-dashed border-slate-200 dark:border-slate-700 text-center space-y-1 relative z-10">
+                <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  Belum ada tugas yang diterbitkan
+                </p>
+                <p className="text-[11px] text-slate-400 dark:text-slate-500">
+                  Statistik penyerahan siswa akan muncul otomatis setelah tugas dipublikasikan.
+                </p>
               </div>
-            </div>
-
-            {/* Sub-info */}
-            <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px] font-mono text-slate-500 dark:text-slate-400 relative z-10">
-              <span className="text-[#2563EB] dark:text-blue-400 font-bold">
-                ● {taskStats.sudahMengerjakan} Tuntas
-              </span>
-              <span className="text-slate-400">● {taskStats.belumMengerjakan} Belum</span>
-            </div>
+            )}
           </div>
 
           {/* Card 2: Tingkat Kehadiran dengan Light Neon Glass Segmented Bar */}

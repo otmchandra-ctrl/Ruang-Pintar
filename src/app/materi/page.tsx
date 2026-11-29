@@ -18,7 +18,7 @@ import { BookOpen } from "lucide-react";
 import Link from "next/link";
 
 interface PageProps {
-  searchParams?: Promise<{ penugasanId?: string }>;
+  searchParams?: Promise<{ penugasanId?: string; q?: string }>;
 }
 
 export const metadata: Metadata = {
@@ -145,6 +145,7 @@ export default async function MateriPage({ searchParams }: PageProps) {
           canManage={canManage}
           teacherName={teacherName}
           isAdmin={isAdmin}
+          initialSearchQuery={searchParamsObj?.q || ""}
         />
       </div>
     </AcademicShell>

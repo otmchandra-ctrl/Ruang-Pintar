@@ -304,6 +304,20 @@ export class AssessmentRepository {
     alasanKoreksi?: string | null
   ) {
     return prisma.$transaction(async (tx) => {
+      const asesmenMeta = await tx.definisiAsesmen.findFirst({
+        where: { id: asesmenId, sekolah_id: sekolahId },
+        select: {
+          status: true,
+          publikasi: {
+            where: { status: "PUBLISHED" },
+            select: { id: true },
+            take: 1,
+          },
+        },
+      });
+      const isAssessmentAlreadyPublished =
+        asesmenMeta?.status === "PUBLISHED" || (asesmenMeta?.publikasi.length ?? 0) > 0;
+
       for (const item of grades) {
         // Cari apakah nilai untuk siswa ini sudah pernah ada
         const existing = await tx.nilaiSiswa.findUnique({
@@ -324,6 +338,14 @@ export class AssessmentRepository {
           else nilaiHuruf = "D";
         }
 
+        // Jika asesmen sudah resmi dipublikasikan, pembaruan nilai tidak boleh menurunkan status menjadi DRAFT
+        const resolvedStatus =
+          item.status === "PUBLISHED" ||
+          isAssessmentAlreadyPublished ||
+          existing?.status === "PUBLISHED"
+            ? "PUBLISHED"
+            : item.status || "DRAFT";
+
         if (existing) {
           // Update
           await tx.nilaiSiswa.update({
@@ -333,7 +355,7 @@ export class AssessmentRepository {
               nilai_huruf: nilaiHuruf,
               capaian_kompetensi: item.capaian_kompetensi || existing.capaian_kompetensi,
               catatan: item.catatan !== undefined ? item.catatan : existing.catatan,
-              status: item.status || existing.status,
+              status: resolvedStatus,
               diubah_terakhir_oleh: userId,
               alasan_koreksi: alasanKoreksi || item.alasan_koreksi || existing.alasan_koreksi,
             },
@@ -351,7 +373,7 @@ export class AssessmentRepository {
               nilai_huruf: nilaiHuruf,
               capaian_kompetensi: item.capaian_kompetensi || null,
               catatan: item.catatan || null,
-              status: item.status || "DRAFT",
+              status: resolvedStatus,
               diinput_oleh: userId,
               alasan_koreksi: alasanKoreksi || null,
             },
@@ -493,7 +515,6 @@ export class AssessmentRepository {
     const defaultKKTP = definedKktp ?? 80.0;
     let totalAllScore = 0;
     let totalAllScoreCount = 0;
-    let totalPassedKKTP = 0;
 
     const rows: GradebookStudentRowDTO[] = penempatanList.map((pr) => {
       const siswa = pr.keikutsertaan.siswa;
@@ -551,10 +572,6 @@ export class AssessmentRepository {
           ? Math.round((studentPassedCount / studentAssessedCount) * 100)
           : null;
 
-      if (nilaiAkhir !== null && nilaiAkhir >= defaultKKTP) {
-        totalPassedKKTP++;
-      }
-
       return {
         siswa_id: siswa.id,
         penempatan_rombel_id: pr.id,
@@ -573,8 +590,21 @@ export class AssessmentRepository {
     const rataRataKelas =
       totalAllScoreCount > 0 ? Number((totalAllScore / totalAllScoreCount).toFixed(1)) : null;
 
-    const tuntasPercent =
-      rows.length > 0 ? Math.round((totalPassedKKTP / rows.length) * 100) : null;
+    let totalTuntas = 0;
+    let totalRemidi = 0;
+    let totalBelumDinilai = 0;
+    for (const r of rows) {
+      if (r.nilai_akhir === null) {
+        totalBelumDinilai++;
+      } else if (r.nilai_akhir >= defaultKKTP) {
+        totalTuntas++;
+      } else {
+        totalRemidi++;
+      }
+    }
+
+    const totalDinilai = totalTuntas + totalRemidi;
+    const tuntasPercent = totalDinilai > 0 ? Math.round((totalTuntas / totalDinilai) * 100) : null;
 
     return {
       penugasan_id: penugasan.id,
@@ -593,6 +623,9 @@ export class AssessmentRepository {
         total_sumatif: columns.filter((c) => !isFormatifAssessmentCategory(c.kategori)).length,
         rata_rata_kelas: rataRataKelas,
         persentase_tuntas_kktp: tuntasPercent,
+        total_tuntas: totalTuntas,
+        total_remidi: totalRemidi,
+        total_belum_dinilai: totalBelumDinilai,
       },
     };
   }

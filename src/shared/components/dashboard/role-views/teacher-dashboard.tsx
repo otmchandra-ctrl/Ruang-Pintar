@@ -1,6 +1,7 @@
 import * as React from "react";
 import Image from "next/image";
-import { GraduationCap } from "lucide-react";
+import Link from "next/link";
+import { GraduationCap, ClipboardCheck, BookOpen } from "lucide-react";
 import { AuthenticatedUser } from "@/shared/infrastructure/auth/auth-service";
 import { BaseRole } from "@/shared/infrastructure/authorization/types";
 import { TeacherDashboardData, TeacherFacade } from "@/modules/teacher/application/teacher-facade";
@@ -57,8 +58,21 @@ export async function TeacherDashboard({
       user.is_owner_tenant ?? false
     ));
 
+  const {
+    hasProfile,
+    teacher,
+    activeAssignments,
+    activeHomeroom,
+    totalJamMinggu,
+    totalRombel,
+    totalMataPelajaran = 0,
+    pendingTasks = [],
+    totalTugasPerluDiperiksa = 0,
+    totalSiswaBinaan = 0,
+  } = dashboardData;
+
   let onboardingSnapshot = null;
-  if (user.sekolah_id) {
+  if (user.sekolah_id && totalRombel === 0) {
     try {
       const canCreateClass = await checkPermission("academic.classes.manage", {
         sekolah_id: user.sekolah_id,
@@ -77,19 +91,6 @@ export async function TeacherDashboard({
       onboardingSnapshot = null;
     }
   }
-
-  const {
-    hasProfile,
-    teacher,
-    activeAssignments,
-    activeHomeroom,
-    totalJamMinggu,
-    totalRombel,
-    totalMataPelajaran = 0,
-    pendingTasks = [],
-    totalTugasPerluDiperiksa = 0,
-    totalSiswaBinaan = 0,
-  } = dashboardData;
 
   const uniqueMapelsCount =
     totalMataPelajaran || new Set(activeAssignments.map((a) => a.mata_pelajaran_id)).size;
@@ -321,6 +322,33 @@ export async function TeacherDashboard({
   const completedSessionsToday = actualSessions.filter((s) => s.status === "SELESAI").length;
   const hasSessionsToday = totalSessionsToday > 0;
 
+  // Tentukan label jadwal berikutnya bila hari ini libur/tidak ada jadwal mengajar (T4)
+  const dayOrder: HariBelajar[] = ["SENIN", "SELASA", "RABU", "KAMIS", "JUMAT", "SABTU", "MINGGU"];
+  const dayLabels: Record<HariBelajar, string> = {
+    SENIN: "Senin",
+    SELASA: "Selasa",
+    RABU: "Rabu",
+    KAMIS: "Kamis",
+    JUMAT: "Jumat",
+    SABTU: "Sabtu",
+    MINGGU: "Minggu",
+  };
+  let nextScheduledSummary: string | null = null;
+  if (mergedTodayBlocks.length === 0 && teacherSchedules.length > 0) {
+    const todayIdx = Math.max(0, dayOrder.indexOf(todayHari));
+    for (let offset = 1; offset <= 7; offset++) {
+      const targetDay = dayOrder[(todayIdx + offset) % 7];
+      const dayEntries = teacherSchedules
+        .filter((s) => s.hari === targetDay)
+        .sort((a, b) => a.slot_waktu_jam_mulai.localeCompare(b.slot_waktu_jam_mulai));
+      if (dayEntries.length > 0) {
+        const nextEntry = dayEntries[0];
+        nextScheduledSummary = `${dayLabels[targetDay]} ${nextEntry.slot_waktu_jam_mulai} WIB, ${nextEntry.rombel_nama}`;
+        break;
+      }
+    }
+  }
+
   return (
     <div className="w-full">
       <div className="space-y-4 sm:space-y-5 pb-10 w-full max-w-7xl mx-auto">
@@ -335,7 +363,31 @@ export async function TeacherDashboard({
           />
         )}
 
-        {/* 2. Mobile Compact Header Contract (Hidden per user request: Jadwal Mengajar timeline is the primary rail) */}
+        {/* 2. Mobile Quick Actions Bar (<768px) */}
+        <div className="md:hidden rounded-2xl bg-white/75 dark:bg-slate-900/75 backdrop-blur-xl border border-white/80 dark:border-white/15 p-3 shadow-xs space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-bold text-slate-700 dark:text-slate-200">
+              Aksi Cepat Mengajar
+            </p>
+            <TeacherTrialPill />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <Link
+              href="/presensi-kelas?quick=1"
+              className="px-3 py-2.5 rounded-xl text-white text-xs font-bold flex items-center justify-center gap-1.5 bg-gradient-to-r from-blue-600 via-blue-500 to-indigo-600 shadow-sm"
+            >
+              <ClipboardCheck className="h-3.5 w-3.5 shrink-0" />
+              <span>Presensi Kilat</span>
+            </Link>
+            <Link
+              href="/materi"
+              className="px-3 py-2.5 rounded-xl bg-white/80 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-white/15 text-xs font-bold flex items-center justify-center gap-1.5"
+            >
+              <BookOpen className="h-3.5 w-3.5 shrink-0" />
+              <span>Materi Ajar</span>
+            </Link>
+          </div>
+        </div>
         <TeacherCompactHeader activeSession={mobileActiveSession} className="!hidden" />
 
         {/* 3. Main Teaching Cockpit Grid: 12 Columns (8 Col Workspace, 4 Col Right Rail) */}
@@ -370,7 +422,9 @@ export async function TeacherDashboard({
                         ? user.is_owner_tenant
                           ? "Katalog mata pelajaran sekolah sudah disiapkan. Buat kelas pertama untuk mulai mengatur konteks belajar; penugasan dan jadwal resmi tetap dibuat terpisah."
                           : "Akun Anda siap digunakan. Minta sekolah menyiapkan kelas dan penugasan mengajar agar jadwal pertama dapat ditampilkan."
-                        : "Tidak ada jadwal mengajar untuk hari ini. Jadwal resmi semester aktif belum diterbitkan oleh bagian kurikulum sekolah."
+                        : nextScheduledSummary
+                          ? `Hari ini libur mengajar. Jadwal berikutnya: ${nextScheduledSummary}.`
+                          : "Tidak ada jadwal mengajar untuk hari ini. Jadwal resmi semester aktif belum diterbitkan oleh bagian kurikulum sekolah."
                       : completedSessionsToday >= mergedTodayBlocks.length
                         ? `Semua sesi mengajar hari ini telah selesai dilaksanakan (${completedSessionsToday} sesi). Selamat beristirahat atau persiapkan materi berikutnya.`
                         : nextSession

@@ -41,6 +41,13 @@ export async function simulatePaymentSuccessAction(
   orderId: string
 ): Promise<BillingActionResult<SubscriptionOrderDTO>> {
   try {
+    if (process.env.NODE_ENV === "production") {
+      return {
+        success: false,
+        error: "Simulasi pembayaran dinonaktifkan di lingkungan produksi.",
+      };
+    }
+
     const user = await requireAuth();
     const updatedOrder = await subscriptionService.simulatePaymentSuccess(orderId, user.id);
 
@@ -61,6 +68,19 @@ export async function getTenantBillingOverviewAction(): Promise<
 > {
   try {
     const user = await requireAuth();
+    const isAuthorizedForSchoolBilling =
+      user.peran_dasar === "SUPER_ADMIN" ||
+      user.peran_dasar === "SCHOOL_STAFF" ||
+      Boolean(user.is_owner_tenant);
+
+    if (!isAuthorizedForSchoolBilling) {
+      return {
+        success: false,
+        error:
+          "Akses ditolak. Pengelolaan tagihan sekolah hanya tersedia untuk administrator sekolah.",
+      };
+    }
+
     if (!user.sekolah_id) {
       return {
         success: false,

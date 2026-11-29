@@ -28,6 +28,7 @@ interface SchoolManagementTabsProps {
   canManageSchool: boolean;
   canViewStructure: boolean;
   canManageStructure: boolean;
+  canViewBilling?: boolean;
   initialTab?: string;
 }
 
@@ -40,9 +41,11 @@ export function SchoolManagementTabs({
   canManageSchool,
   canViewStructure,
   canManageStructure,
+  canViewBilling = false,
   initialTab = "profil",
 }: SchoolManagementTabsProps) {
-  const [activeTab, setActiveTab] = useState<string>(initialTab);
+  const safeInitialTab = initialTab === "billing" && !canViewBilling ? "profil" : initialTab;
+  const [activeTab, setActiveTab] = useState<string>(safeInitialTab);
 
   return (
     <div className="space-y-6">
@@ -129,19 +132,21 @@ export function SchoolManagementTabs({
           </>
         )}
 
-        {/* Tab Langganan & Billing (ADR-003 Tenant Owner Visibility) */}
-        <button
-          type="button"
-          onClick={() => setActiveTab("billing")}
-          className={`flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2.5 rounded-xl text-[11.5px] sm:text-[13px] font-bold transition-all cursor-pointer ${
-            activeTab === "billing"
-              ? "bg-[#2563EB] text-white shadow-md shadow-blue-500/20"
-              : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
-          }`}
-        >
-          <Zap className="h-4 w-4 flex-shrink-0" />
-          <span className="truncate">Langganan & Billing</span>
-        </button>
+        {/* Tab Langganan & Billing (Hanya untuk Admin / Staf / Pemilik Tenant) */}
+        {canViewBilling && (
+          <button
+            type="button"
+            onClick={() => setActiveTab("billing")}
+            className={`flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2.5 rounded-xl text-[11.5px] sm:text-[13px] font-bold transition-all cursor-pointer ${
+              activeTab === "billing"
+                ? "bg-[#2563EB] text-white shadow-md shadow-blue-500/20"
+                : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+            }`}
+          >
+            <Zap className="h-4 w-4 flex-shrink-0" />
+            <span className="truncate">Langganan & Billing</span>
+          </button>
+        )}
       </div>
 
       {/* TAB CONTENT PANELS */}
@@ -171,7 +176,7 @@ export function SchoolManagementTabs({
           />
         )}
 
-        {activeTab === "billing" && <TenantBillingDashboardView />}
+        {canViewBilling && activeTab === "billing" && <TenantBillingDashboardView />}
       </div>
     </div>
   );

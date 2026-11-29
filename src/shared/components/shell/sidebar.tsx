@@ -280,7 +280,7 @@ export function Sidebar({
 
         {/* 2. Pusat Bantuan */}
         <Link
-          href="#"
+          href="/bantuan"
           aria-label="Pusat Bantuan"
           title="Pusat Bantuan"
           className={`flex items-center gap-3 rounded-xl text-xs font-medium text-blue-100/85 hover:bg-white/10 hover:text-white transition-colors min-h-[40px] ${

@@ -309,8 +309,8 @@ export function SubscriptionCheckoutModal({
                 </span>
               </div>
 
-              {/* Tombol Simulasi Pengujian (Hanya muncul jika simulator aktif) */}
-              {order?.is_simulator && (
+              {/* Tombol Simulasi Pengujian (Hanya muncul jika simulator aktif dan bukan produksi) */}
+              {order?.is_simulator && process.env.NODE_ENV !== "production" && (
                 <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50/80 p-3 text-center dark:border-amber-900/50 dark:bg-amber-950/30">
                   <div className="flex items-center justify-center gap-1.5 text-xs font-semibold text-amber-800 dark:text-amber-300">
                     <Zap className="h-4 w-4 text-amber-600" />

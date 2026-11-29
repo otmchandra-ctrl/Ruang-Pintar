@@ -152,6 +152,9 @@ export interface ClassGradebookDTO {
     total_sumatif: number;
     rata_rata_kelas: number | null;
     persentase_tuntas_kktp: number | null;
+    total_tuntas?: number;
+    total_remidi?: number;
+    total_belum_dinilai?: number;
   };
 }
 

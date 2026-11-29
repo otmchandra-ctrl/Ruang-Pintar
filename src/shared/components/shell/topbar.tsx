@@ -79,23 +79,45 @@ export function Topbar({
         </div>
       </div>
 
-      {/* Center: Quick Academic Search (Desktop lg+) */}
-      <div className="hidden lg:flex items-center flex-1 max-w-xs xl:max-w-sm mx-4">
-        <div className="relative w-full">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400 pointer-events-none" />
-          <input
-            type="search"
-            placeholder="Cari materi, tugas, pengumuman..."
-            aria-label="Cari materi, tugas, atau pengumuman"
-            className="w-full pl-8.5 pr-3 py-1.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/60 dark:border-white/10 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 transition-all font-sans"
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && e.currentTarget.value.trim()) {
-                router.push(`/tugas-siswa?q=${encodeURIComponent(e.currentTarget.value.trim())}`);
+      {/* Center: Quick Academic Search (Desktop lg+, role-aware) */}
+      {(user.peran_dasar === "STUDENT" ||
+        user.peran_dasar === "TEACHER" ||
+        user.peran_dasar === "SCHOOL_STAFF") && (
+        <div className="hidden lg:flex items-center flex-1 max-w-xs xl:max-w-sm mx-4">
+          <div className="relative w-full">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400 pointer-events-none" />
+            <label htmlFor="topbar-quick-search" className="sr-only">
+              {user.peran_dasar === "STUDENT"
+                ? "Cari tugas atau pengumuman"
+                : "Cari materi atau perangkat ajar"}
+            </label>
+            <input
+              id="topbar-quick-search"
+              type="search"
+              placeholder={
+                user.peran_dasar === "STUDENT"
+                  ? "Cari tugas, tenggat waktu..."
+                  : "Cari materi, bab, bahan ajar..."
               }
-            }}
-          />
+              aria-label={
+                user.peran_dasar === "STUDENT"
+                  ? "Cari tugas atau tenggat waktu"
+                  : "Cari materi, bab, atau bahan ajar"
+              }
+              className="w-full pl-8.5 pr-3 py-1.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/60 dark:border-white/10 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 transition-all font-sans"
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && e.currentTarget.value.trim()) {
+                  const target =
+                    user.peran_dasar === "STUDENT"
+                      ? `/tugas-siswa?q=${encodeURIComponent(e.currentTarget.value.trim())}`
+                      : `/materi?q=${encodeURIComponent(e.currentTarget.value.trim())}`;
+                  router.push(target);
+                }
+              }}
+            />
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Right side: Theme Switcher + Notifications + User Menu */}
       <div className="flex items-center gap-1.5 sm:gap-2.5 flex-1 justify-end min-w-0">

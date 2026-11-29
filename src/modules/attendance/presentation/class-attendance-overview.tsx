@@ -56,6 +56,7 @@ interface ClassAttendanceOverviewProps {
   schoolName: string;
   canManage: boolean;
   isAdmin: boolean;
+  initialSessionId?: string;
 }
 
 export function ClassAttendanceOverview({
@@ -64,13 +65,16 @@ export function ClassAttendanceOverview({
   schoolName,
   canManage,
   isAdmin,
+  initialSessionId,
 }: ClassAttendanceOverviewProps) {
   const [activeTab, setActiveTab] = useState<"sessions" | "classes">("sessions");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedDay, setSelectedDay] = useState("ALL");
   const [selectedRombel, setSelectedRombel] = useState("ALL");
   const [selectedMapel, setSelectedMapel] = useState("ALL");
-  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
+  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(
+    initialSessionId ?? null
+  );
   const [selectedRecapPenugasanId, setSelectedRecapPenugasanId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ message: string; type: ToastType } | null>(null);
 
@@ -193,8 +197,8 @@ export function ClassAttendanceOverview({
               </div>
               <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm leading-relaxed max-w-2xl">
                 Monitoring, audit, dan rekapitulasi kehadiran siswa per rombongan belajar dan
-                riwayat sesi KBM. Untuk presensi harian langsung, gunakan Presensi Cepat di
-                Dashboard atau Tab Presensi di Ruang Kelas Saya.
+                riwayat sesi KBM. Pilih sesi aktif di bawah untuk mencatat presensi langsung, atau
+                buka tab Rekap per Kelas untuk melihat persentase kehadiran semester.
               </p>
             </div>
 
