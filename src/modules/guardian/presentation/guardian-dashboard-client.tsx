@@ -29,6 +29,8 @@ import { GuardianDashboardData } from "../domain/guardian-types";
 import { ChildSwitcherDropdown } from "./child-switcher-dropdown";
 import { PengajuanIzinModal } from "./pengajuan-izin-modal";
 import { switchActiveChildAction } from "@/app/actions/guardian-actions";
+import { PushNotificationBanner } from "@/shared/components/pwa/push-notification-banner";
+import { StudentNotificationsCard } from "@/shared/components/dashboard/cockpit/student-notifications-card";
 
 export interface GuardianDashboardClientProps {
   data: GuardianDashboardData;
@@ -99,6 +101,9 @@ export function GuardianDashboardClient({ data }: GuardianDashboardClientProps) 
           </Link>
         </div>
       </div>
+
+      <PushNotificationBanner audienceLabel="nilai resmi anak" />
+      <StudentNotificationsCard targetGradeHref="/nilai-anak" targetTaskHref="/dashboard" />
 
       {/* Top 4 Stat Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

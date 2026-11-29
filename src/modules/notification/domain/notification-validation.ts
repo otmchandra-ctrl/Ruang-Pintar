@@ -29,3 +29,18 @@ export const UpdateNotificationPreferenceSchema = z.object({
   notif_nilai: z.boolean().optional(),
   notif_presensi: z.boolean().optional(),
 });
+
+export const SavePushSubscriptionSchema = z.object({
+  endpoint: z
+    .string()
+    .trim()
+    .url("Endpoint push notification tidak valid")
+    .refine(
+      (val) => val.startsWith("https://") || val.startsWith("http://localhost"),
+      "Endpoint push harus menggunakan HTTPS"
+    ),
+  keys: z.object({
+    p256dh: z.string().trim().min(10, "Kunci p256dh tidak valid"),
+    auth: z.string().trim().min(8, "Kunci auth tidak valid"),
+  }),
+});

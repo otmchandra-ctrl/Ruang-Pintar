@@ -94,6 +94,7 @@ model Sekolah {
   item_kisi_kisi            ItemKisiKisi[]
   exam_sessions             ExamSession[]
   assessment_attempts       AssessmentAttempt[]
+  langganan_push            LanggananPush[]
 
   @@map("sekolah")
 }
@@ -280,6 +281,7 @@ model Pengguna {
   identitas_provider          IdentitasProvider[]
   preferensi_onboarding_guru   PreferensiOnboardingGuru[]
   rombel_dibuat                Rombel[]                  @relation("RombelDibuatOleh")
+  langganan_push               LanggananPush[]
 
   @@index([sekolah_id, peran_dasar])
   @@index([status_akun])
@@ -1770,6 +1772,28 @@ model PreferensiNotifikasi {
   pengguna Pengguna @relation(fields: [pengguna_id], references: [id], onDelete: Cascade)
 
   @@map("preferensi_notifikasi")
+}
+
+/// M17 — Notification: Langganan Web Push PWA Perangkat Pengguna
+model LanggananPush {
+  id                   String    @id
+  sekolah_id           String?
+  pengguna_id          String
+  endpoint             String    @unique
+  p256dh               String
+  auth                 String
+  user_agent           String?
+  aktif                Boolean   @default(true)
+  terakhir_sukses_pada DateTime?
+  created_at           DateTime  @default(now())
+  updated_at           DateTime  @updatedAt
+
+  sekolah  Sekolah? @relation(fields: [sekolah_id], references: [id], onDelete: SetNull)
+  pengguna Pengguna @relation(fields: [pengguna_id], references: [id], onDelete: Cascade)
+
+  @@index([pengguna_id, aktif])
+  @@index([sekolah_id])
+  @@map("langganan_push")
 }
 
 /// M18 — Student Monitoring: Catatan Pembinaan & Pemantauan Siswa oleh Wali Kelas

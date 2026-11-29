@@ -211,7 +211,8 @@ export function InputGradesModal({
         nilai_angka: g.nilai_angka,
         capaian_kompetensi: g.capaian_kompetensi,
         catatan: g.catatan,
-        status: shouldPublish ? ("PUBLISHED" as const) : ("DRAFT" as const),
+        status:
+          shouldPublish || asesmen?.is_published ? ("PUBLISHED" as const) : ("DRAFT" as const),
         alasan_koreksi: alasanKoreksi || null,
       })),
       alasan_koreksi: alasanKoreksi || null,
@@ -247,7 +248,7 @@ export function InputGradesModal({
           return;
         }
 
-        if (shouldPublish) {
+        if (shouldPublish && !asesmen?.is_published) {
           const pubRes = await publishAssessmentAction(
             {
               asesmen_id: asesmenId,
@@ -262,7 +263,9 @@ export function InputGradesModal({
             onError(pubRes.message);
           }
         } else {
-          onSuccess(res.message);
+          onSuccess(
+            shouldPublish ? "Nilai berhasil diperbarui dan dipublikasikan ke siswa." : res.message
+          );
           handleClose();
         }
       } catch (err) {
@@ -526,7 +529,11 @@ export function InputGradesModal({
               className="px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 active:scale-98 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               <Save className="h-4 w-4" />
-              {isPending ? "Menyimpan..." : "Simpan Draf"}
+              {isPending
+                ? "Menyimpan..."
+                : asesmen?.is_published
+                  ? "Simpan Perubahan"
+                  : "Simpan Draf"}
             </button>
 
             <button

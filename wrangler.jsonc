@@ -12,6 +12,10 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS",
   },
+  "vars": {
+    "NEXT_PUBLIC_VAPID_PUBLIC_KEY": "BGn_2HCSLC4v1mbZ6joxKrdAC1RqXFkhUff7h304Xqc_TxRllaJzOfgzIfF2Zm7xoU9yV2j-PkKOcmacD7R28jY",
+    "VAPID_SUBJECT": "mailto:admin@ruangpintar.id",
+  },
   "d1_databases": [
     {
       "binding": "DB",

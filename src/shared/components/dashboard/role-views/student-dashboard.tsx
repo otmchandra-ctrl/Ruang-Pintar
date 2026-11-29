@@ -22,6 +22,8 @@ import {
 } from "@/shared/components/dashboard/cockpit/student-progress-card";
 import { StudentRecentTasksCard } from "@/shared/components/dashboard/cockpit/student-recent-tasks-card";
 import { StudentCbtCard } from "@/shared/components/dashboard/cockpit/student-cbt-card";
+import { PushNotificationBanner } from "@/shared/components/pwa/push-notification-banner";
+import { StudentNotificationsCard } from "@/shared/components/dashboard/cockpit/student-notifications-card";
 
 export interface StudentDashboardProps {
   user: AuthenticatedUser;
@@ -131,6 +133,10 @@ export async function StudentDashboard({ user, initialData }: StudentDashboardPr
             </div>
           </div>
         )}
+
+        {/* Pemberitahuan Tugas/Nilai Terbaru + Opt-In Push PWA */}
+        <PushNotificationBanner audienceLabel="tugas baru dan nilai terbit" />
+        <StudentNotificationsCard />
 
         {/* ─────────────────────────────────────────────────────────────
             TOP SECTION: HERO & STATS (LEFT COL 8) + JADWAL HARI INI (RIGHT COL 4)

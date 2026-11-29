@@ -10,7 +10,9 @@ import {
   InAppNotificationItem,
   NotificationPreferenceItem,
   NotificationType,
+  PushSubscriptionItem,
   UpdateNotificationPreferenceInput,
+  UpsertPushSubscriptionInput,
 } from "../domain/notification-types";
 
 export class NotificationRepository {
@@ -223,6 +225,104 @@ export class NotificationRepository {
       notif_nilai: updated.notif_nilai,
       notif_presensi: updated.notif_presensi,
     };
+  }
+
+  async upsertPushSubscription(input: UpsertPushSubscriptionInput): Promise<PushSubscriptionItem> {
+    const existing = await prisma.langgananPush.findUnique({
+      where: { endpoint: input.endpoint },
+    });
+
+    const row = existing
+      ? await prisma.langgananPush.update({
+          where: { id: existing.id },
+          data: {
+            sekolah_id: input.sekolah_id ?? null,
+            pengguna_id: input.pengguna_id,
+            p256dh: input.p256dh,
+            auth: input.auth,
+            user_agent: input.user_agent ?? null,
+            aktif: true,
+          },
+        })
+      : await prisma.langgananPush.create({
+          data: {
+            id: generateUlid(),
+            sekolah_id: input.sekolah_id ?? null,
+            pengguna_id: input.pengguna_id,
+            endpoint: input.endpoint,
+            p256dh: input.p256dh,
+            auth: input.auth,
+            user_agent: input.user_agent ?? null,
+            aktif: true,
+          },
+        });
+
+    return {
+      id: row.id,
+      sekolah_id: row.sekolah_id,
+      pengguna_id: row.pengguna_id,
+      endpoint: row.endpoint,
+      p256dh: row.p256dh,
+      auth: row.auth,
+      aktif: row.aktif,
+      terakhir_sukses_pada: row.terakhir_sukses_pada,
+    };
+  }
+
+  async countActivePushSubscriptions(userId: string): Promise<number> {
+    return await prisma.langgananPush.count({
+      where: {
+        pengguna_id: userId,
+        aktif: true,
+      },
+    });
+  }
+
+  async deactivatePushSubscriptionByUser(userId: string, endpoint?: string): Promise<number> {
+    const result = await prisma.langgananPush.updateMany({
+      where: {
+        pengguna_id: userId,
+        ...(endpoint ? { endpoint } : {}),
+      },
+      data: { aktif: false },
+    });
+    return result.count;
+  }
+
+  async deactivatePushSubscriptionByEndpoint(endpoint: string): Promise<void> {
+    await prisma.langgananPush.updateMany({
+      where: { endpoint },
+      data: { aktif: false },
+    });
+  }
+
+  async listActivePushSubscriptionsForUsers(userIds: string[]): Promise<PushSubscriptionItem[]> {
+    if (userIds.length === 0) return [];
+    const rows = await prisma.langgananPush.findMany({
+      where: {
+        pengguna_id: { in: userIds },
+        aktif: true,
+      },
+    });
+
+    return rows.map((row) => ({
+      id: row.id,
+      sekolah_id: row.sekolah_id,
+      pengguna_id: row.pengguna_id,
+      endpoint: row.endpoint,
+      p256dh: row.p256dh,
+      auth: row.auth,
+      aktif: row.aktif,
+      terakhir_sukses_pada: row.terakhir_sukses_pada,
+    }));
+  }
+
+  async markPushSubscriptionDelivered(ids: string[]): Promise<void> {
+    if (ids.length === 0) return;
+    await prisma.langgananPush.updateMany({
+      where: { id: { in: ids } },
+      data: { terakhir_sukses_pada: new Date() },
+    });
   }
 
   private mapToDomain(row: any): InAppNotificationItem {

@@ -3,6 +3,7 @@
  */
 
 import { recordAuditEvent } from "@/shared/infrastructure/audit/audit-logger";
+import { NotificationService } from "@/modules/notification/application/notification-service";
 import {
   CreateAdministrasiInput,
   CreateLingkupMateriInput,
@@ -49,7 +50,10 @@ import {
 } from "../domain/learning-errors";
 
 export class LearningService {
-  constructor(private readonly repository: LearningRepository = learningRepository) {}
+  constructor(
+    private readonly repository: LearningRepository = learningRepository,
+    private readonly notificationService: NotificationService = new NotificationService()
+  ) {}
 
   /**
    * Mengambil daftar kelas yang diampu guru atau seluruh kelas (supervisi admin)
@@ -311,6 +315,18 @@ export class LearningService {
       aksi: "CREATE_TUGAS",
       payload_sesudah: created as unknown as Record<string, unknown>,
     });
+
+    try {
+      await this.notificationService.dispatchAssignmentPublishedNotifications({
+        sekolah_id: validated.sekolah_id,
+        penugasan_mengajar_id: validated.penugasan_mengajar_id,
+        tugas_id: created.id,
+        judul: created.judul,
+        batas_waktu: validated.batas_waktu,
+      });
+    } catch {
+      // Fail-safe delivery: kegagalan notifikasi tidak membatalkan pembuatan tugas
+    }
 
     return created;
   }

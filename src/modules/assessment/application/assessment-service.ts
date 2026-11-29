@@ -9,6 +9,7 @@
 
 import { prisma } from "@/shared/infrastructure/database/prisma";
 import { recordAuditEvent } from "@/shared/infrastructure/audit/audit-logger";
+import { NotificationService } from "@/modules/notification/application/notification-service";
 import {
   AssessmentNotFoundError,
   AssessmentAccessDeniedError,
@@ -334,6 +335,27 @@ export class AssessmentService {
       },
     });
 
+    // Draft ≠ Published: hanya kirim notifikasi jika asesmen sudah berstatus PUBLISHED
+    if (asesmen.status === "PUBLISHED") {
+      const gradedStudentIds = grades
+        .filter((g) => g.nilai_angka !== null && g.nilai_angka !== undefined)
+        .map((g) => g.siswa_id);
+      if (gradedStudentIds.length > 0) {
+        try {
+          const notificationService = new NotificationService();
+          await notificationService.dispatchAssessmentPublishedNotifications({
+            sekolah_id: sekolahId,
+            asesmen_id: asesmenId,
+            target_audience: "SEMUA",
+            student_ids: gradedStudentIds,
+            is_update: true,
+          });
+        } catch {
+          // Fail-safe delivery
+        }
+      }
+    }
+
     return result;
   }
 
@@ -382,6 +404,19 @@ export class AssessmentService {
         catatan: catatan || null,
       },
     });
+
+    try {
+      const notificationService = new NotificationService();
+      const audience =
+        targetAudience === "SISWA" || targetAudience === "WALI" ? targetAudience : "SEMUA";
+      await notificationService.dispatchAssessmentPublishedNotifications({
+        sekolah_id: sekolahId,
+        asesmen_id: asesmenId,
+        target_audience: audience,
+      });
+    } catch {
+      // Fail-safe delivery
+    }
 
     return pub;
   }

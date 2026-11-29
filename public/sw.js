@@ -1,9 +1,9 @@
 // Ruang Pintar — Progressive Web App (PWA) Service Worker
-// Version: rp-sw-v2
+// Version: rp-sw-v3
 // Strict Invariants: Non-Negotiable CBT & Auth Network-Only Exemption
 
-const CACHE_NAME_STATIC = "rp-static-v2";
-const CACHE_NAME_PAGES = "rp-pages-v1";
+const CACHE_NAME_STATIC = "rp-static-v3";
+const CACHE_NAME_PAGES = "rp-pages-v2";
 
 const PRECACHE_ASSETS = [
   "/offline",
@@ -172,5 +172,74 @@ self.addEventListener("fetch", (event) => {
     fetch(request).catch(() => {
       return caches.match(request);
     })
+  );
+});
+
+// 4. WEB PUSH NOTIFICATIONS (Tugas Baru & Nilai Terbit)
+self.addEventListener("push", (event) => {
+  if (!event.data) return;
+
+  let payload = {
+    title: "Pemberitahuan Ruang Pintar",
+    body: "Ada pembaruan akademik baru di dashboard Anda.",
+    url: "/dashboard",
+    tag: "ruang-pintar-notif",
+    icon: "/icons/icon-192x192.png",
+    badge: "/icons/icon-192x192.png",
+  };
+
+  try {
+    const parsed = event.data.json();
+    payload = {
+      title: parsed.title || payload.title,
+      body: parsed.body || payload.body,
+      url: parsed.url || payload.url,
+      tag: parsed.tag || payload.tag,
+      icon: parsed.icon || payload.icon,
+      badge: parsed.badge || payload.badge,
+    };
+  } catch {
+    const text = event.data.text();
+    if (text) {
+      payload.body = text;
+    }
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: payload.icon,
+      badge: payload.badge,
+      tag: payload.tag,
+      renotify: true,
+      data: { url: payload.url },
+    })
+  );
+});
+
+// 5. NOTIFICATION CLICK -> Fokus/Buka halaman Dashboard Siswa
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+
+  const rawUrl = event.notification?.data?.url || "/dashboard";
+  const targetUrl = new URL(rawUrl, self.location.origin).href;
+
+  event.waitUntil(
+    self.clients
+      .matchAll({ type: "window", includeUncontrolled: true })
+      .then(async (windowClients) => {
+        for (const client of windowClients) {
+          if (client.url.startsWith(self.location.origin) && "focus" in client) {
+            if ("navigate" in client && typeof client.navigate === "function") {
+              await client.navigate(targetUrl).catch(() => undefined);
+            }
+            return client.focus();
+          }
+        }
+        if (self.clients.openWindow) {
+          return self.clients.openWindow(targetUrl);
+        }
+        return undefined;
+      })
   );
 });

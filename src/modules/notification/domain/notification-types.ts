@@ -64,3 +64,23 @@ export interface UpdateNotificationPreferenceInput {
   notif_nilai?: boolean;
   notif_presensi?: boolean;
 }
+
+export interface UpsertPushSubscriptionInput {
+  sekolah_id?: string | null;
+  pengguna_id: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  user_agent?: string | null;
+}
+
+export interface PushSubscriptionItem {
+  id: string;
+  sekolah_id: string | null;
+  pengguna_id: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  aktif: boolean;
+  terakhir_sukses_pada: Date | null;
+}
