@@ -51,7 +51,15 @@ export function QuickSetScheduleModal({
   onSuccess,
 }: QuickSetScheduleModalProps) {
   const router = useRouter();
-  const buildDefaultSessions = (): ScheduleSessionInput[] => [];
+  const buildDefaultSessions = (): ScheduleSessionInput[] => [
+    {
+      hari: "SENIN",
+      jam_ke: "1",
+      jam_mulai: "08:00",
+      jam_selesai: "09:30",
+      label: "Jam Ke-1",
+    },
+  ];
 
   const [isPending, startTransition] = useTransition();
   const [isLoadingSlots, setIsLoadingSlots] = useState(true);
@@ -60,28 +68,12 @@ export function QuickSetScheduleModal({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  const normalize24HourTime = (value: string) => {
-    const digits = value.replace(/[^0-9]/g, "").slice(0, 4);
-    if (digits.length <= 2) return digits;
-    const hour = digits.slice(0, 2);
-    const minute = digits.slice(2, 4);
-    const normalizedHour = Math.min(Number(hour) || 0, 23)
-      .toString()
-      .padStart(2, "0");
-    const normalizedMinute = Math.min(Number(minute) || 0, 59)
-      .toString()
-      .padStart(2, "0");
-    return `${normalizedHour}:${normalizedMinute}`;
-  };
-
   const updateSession = (index: number, field: keyof ScheduleSessionInput, value: string) => {
     setSessions((prev) =>
       prev.map((session, sessionIndex) => {
         if (sessionIndex !== index) return session;
 
-        const nextValue =
-          field === "jam_mulai" || field === "jam_selesai" ? normalize24HourTime(value) : value;
-        const nextSession = { ...session, [field]: nextValue };
+        const nextSession = { ...session, [field]: value };
         if (field === "jam_ke") {
           const jamKe = Number(value) || 1;
           nextSession.label = `Jam Ke-${jamKe}`;
@@ -98,8 +90,8 @@ export function QuickSetScheduleModal({
       {
         hari: "SENIN",
         jam_ke: String(Math.min(prev.length + 1, 12)),
-        jam_mulai: "",
-        jam_selesai: "",
+        jam_mulai: "09:45",
+        jam_selesai: "11:15",
         label: `Jam Ke-${Math.min(prev.length + 1, 12)}`,
       },
     ]);
@@ -141,15 +133,14 @@ export function QuickSetScheduleModal({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
-    const filledSessions = sessions.filter((session) => session.jam_mulai && session.jam_selesai);
-    if (filledSessions.length === 0) {
+    if (sessions.length === 0) {
       setErrorMsg("Isi minimal satu jam mengajar agar jadwal bisa disimpan.");
       return;
     }
 
-    for (const [index, session] of filledSessions.entries()) {
-      if (!session.jam_mulai || !session.jam_selesai) {
-        setErrorMsg(`Jam ${index + 1} belum lengkap: isi jam mulai dan jam selesai.`);
+    for (const [index, session] of sessions.entries()) {
+      if (!session.jam_mulai?.trim() || !session.jam_selesai?.trim()) {
+        setErrorMsg(`Sesi ke-${index + 1}: jam mulai dan jam berakhir wajib diisi lengkap.`);
         return;
       }
       if (session.jam_mulai >= session.jam_selesai) {
@@ -157,6 +148,8 @@ export function QuickSetScheduleModal({
         return;
       }
     }
+
+    const filledSessions = sessions;
 
     setErrorMsg(null);
     startTransition(async () => {
@@ -337,26 +330,30 @@ export function QuickSetScheduleModal({
                     </select>
                   </div>
 
-                  <div className="mt-3 grid grid-cols-2 gap-2">
-                    <input
-                      aria-label={`Jam mulai sesi ${index + 1}`}
-                      type="text"
-                      inputMode="numeric"
-                      placeholder="HH:MM"
-                      value={session.jam_mulai}
-                      onChange={(e) => updateSession(index, "jam_mulai", e.target.value)}
-                      className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-[11px] font-semibold text-slate-800 shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                    />
+                  <div className="mt-3 grid grid-cols-2 gap-2.5">
+                    <label className="block space-y-1 text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                      <span>Jam Mulai</span>
+                      <input
+                        aria-label={`Jam mulai sesi ${index + 1}`}
+                        type="time"
+                        required
+                        value={session.jam_mulai}
+                        onChange={(e) => updateSession(index, "jam_mulai", e.target.value)}
+                        className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800 shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                      />
+                    </label>
 
-                    <input
-                      aria-label={`Jam selesai sesi ${index + 1}`}
-                      type="text"
-                      inputMode="numeric"
-                      placeholder="HH:MM"
-                      value={session.jam_selesai}
-                      onChange={(e) => updateSession(index, "jam_selesai", e.target.value)}
-                      className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-[11px] font-semibold text-slate-800 shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                    />
+                    <label className="block space-y-1 text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                      <span>Jam Berakhir</span>
+                      <input
+                        aria-label={`Jam selesai sesi ${index + 1}`}
+                        type="time"
+                        required
+                        value={session.jam_selesai}
+                        onChange={(e) => updateSession(index, "jam_selesai", e.target.value)}
+                        className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800 shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                      />
+                    </label>
                   </div>
                 </div>
               ))}

@@ -72,21 +72,27 @@ export async function TeacherDashboard({
   } = dashboardData;
 
   let onboardingSnapshot = null;
-  if (user.sekolah_id && totalRombel === 0) {
+  if (user.sekolah_id) {
     try {
-      const canCreateClass = await checkPermission("academic.classes.manage", {
-        sekolah_id: user.sekolah_id,
+      const onboardingPref = await prisma.preferensiOnboardingGuru.findUnique({
+        where: { pengguna_id_sekolah_id: { pengguna_id: user.id, sekolah_id: user.sekolah_id } },
+        select: { onboarding_eligible: true, onboarding_completed: true },
       });
-      const canManageSubjects = await checkPermission("academic.structure.manage", {
-        sekolah_id: user.sekolah_id,
-      });
-      onboardingSnapshot = await teacherOnboardingService.getSnapshot({
-        userId: user.id,
-        sekolahId: user.sekolah_id,
-        isTenantOwner: user.is_owner_tenant ?? false,
-        canCreateClass,
-        canManageSubjects,
-      });
+      if (onboardingPref?.onboarding_eligible && !onboardingPref.onboarding_completed) {
+        const canCreateClass = await checkPermission("academic.classes.manage", {
+          sekolah_id: user.sekolah_id,
+        });
+        const canManageSubjects = await checkPermission("academic.structure.manage", {
+          sekolah_id: user.sekolah_id,
+        });
+        onboardingSnapshot = await teacherOnboardingService.getSnapshot({
+          userId: user.id,
+          sekolahId: user.sekolah_id,
+          isTenantOwner: user.is_owner_tenant ?? false,
+          canCreateClass,
+          canManageSubjects,
+        });
+      }
     } catch {
       onboardingSnapshot = null;
     }

@@ -129,7 +129,10 @@ async function getTeacherAssignmentForRombel(
       status: "AKTIF",
       ...(penugasanId ? { id: penugasanId } : { rombel_id: rombelId }),
     },
-    include: { rombel: { select: { nama: true } }, mata_pelajaran: { select: { nama: true } } },
+    include: {
+      rombel: { select: { nama: true } },
+      mata_pelajaran: { select: { nama: true } },
+    },
   });
   if (!penugasan) throw new Error("Anda hanya dapat mengatur jadwal untuk rombel yang Anda ampu.");
   return { guru, penugasan };
@@ -489,8 +492,14 @@ export async function createTeacherInitialScheduleAction(input: {
     const sessions =
       input.sessions && input.sessions.length > 0
         ? input.sessions
-        : input.hari && input.jam_mulai && input.jam_selesai
-          ? [{ hari: input.hari, jam_mulai: input.jam_mulai, jam_selesai: input.jam_selesai }]
+        : input.hari || input.jam_mulai || input.jam_selesai
+          ? [
+              {
+                hari: (input.hari ?? "SENIN") as HariBelajar,
+                jam_mulai: input.jam_mulai ?? "",
+                jam_selesai: input.jam_selesai ?? "",
+              },
+            ]
           : [];
 
     if (sessions.length === 0) {
@@ -504,53 +513,45 @@ export async function createTeacherInitialScheduleAction(input: {
       input.penugasanId
     );
 
-    for (const session of sessions) {
+    for (const [idx, session] of sessions.entries()) {
       if (!HARI_BELAJAR.includes(session.hari)) {
         return { success: false, error: "Hari mengajar wajib dipilih." };
       }
 
-      const jamMulai = session.jam_mulai.trim();
-      const jamSelesai = session.jam_selesai.trim();
+      const jamMulai = typeof session.jam_mulai === "string" ? session.jam_mulai.trim() : "";
+      const jamSelesai = typeof session.jam_selesai === "string" ? session.jam_selesai.trim() : "";
+      if (!jamMulai || !jamSelesai) {
+        return {
+          success: false,
+          error: `Jam mulai dan jam berakhir sesi ke-${idx + 1} wajib diisi lengkap.`,
+        };
+      }
       if (
         !/^([01]\d|2[0-3]):[0-5]\d$/.test(jamMulai) ||
         !/^([01]\d|2[0-3]):[0-5]\d$/.test(jamSelesai)
       ) {
-        return { success: false, error: "Rentang jam mengajar tidak valid." };
+        return {
+          success: false,
+          error: "Rentang jam mengajar tidak valid (gunakan format HH:MM).",
+        };
       }
       if (jamMulai >= jamSelesai) {
-        return { success: false, error: "Jam selesai harus lebih dari jam mulai." };
+        return { success: false, error: "Jam berakhir mengajar harus lebih dari jam mulai." };
       }
     }
 
-    let [tahunAjaran, semester] = await Promise.all([
-      prisma.tahunAjaran.findFirst({
-        where: { sekolah_id: user.sekolah_id, status: "AKTIF" },
-        orderBy: { tanggal_mulai: "desc" },
-      }),
-      prisma.semester.findFirst({
-        where: { sekolah_id: user.sekolah_id, status: "AKTIF" },
-        orderBy: { tanggal_mulai: "desc" },
-      }),
-    ]);
-    if (!tahunAjaran) {
-      tahunAjaran = await prisma.tahunAjaran.create({
-        data: {
-          id: generateUlid(),
-          sekolah_id: user.sekolah_id,
-          nama: "2026/2027",
-          kode: "TA-2026-2027",
-          tanggal_mulai: new Date("2026-07-01"),
-          tanggal_selesai: new Date("2027-06-30"),
-          status: "AKTIF",
-        },
-      });
-    }
+    let semester = penugasan.semester_id
+      ? await prisma.semester.findUnique({ where: { id: penugasan.semester_id } })
+      : await prisma.semester.findFirst({
+          where: { sekolah_id: user.sekolah_id, status: "AKTIF" },
+          orderBy: { tanggal_mulai: "desc" },
+        });
     if (!semester) {
       semester = await prisma.semester.create({
         data: {
           id: generateUlid(),
           sekolah_id: user.sekolah_id,
-          tahun_ajaran_id: tahunAjaran.id,
+          tahun_ajaran_id: penugasan.tahun_ajaran_id,
           kode: "GANJIL",
           nama: "Semester Ganjil",
           urutan: 1,
@@ -561,11 +562,16 @@ export async function createTeacherInitialScheduleAction(input: {
       });
     }
 
+    const versionName = "Jadwal Awal Guru Mandiri";
     const publishedVersion = await prisma.versiJadwal.findFirst({
-      where: { sekolah_id: user.sekolah_id, tahun_ajaran_id: tahunAjaran.id, status: "PUBLISHED" },
-      select: { id: true },
+      where: {
+        sekolah_id: user.sekolah_id,
+        tahun_ajaran_id: penugasan.tahun_ajaran_id,
+        status: "PUBLISHED",
+      },
+      select: { id: true, nama: true },
     });
-    if (publishedVersion) {
+    if (publishedVersion && publishedVersion.nama !== versionName) {
       return {
         success: false,
         error:
@@ -573,61 +579,94 @@ export async function createTeacherInitialScheduleAction(input: {
       };
     }
 
-    const versionName = "Jadwal Awal Guru Mandiri";
-    const existingVersion = await prisma.versiJadwal.findFirst({
+    const existingDraftVersion = await prisma.versiJadwal.findFirst({
       where: {
         sekolah_id: user.sekolah_id,
-        tahun_ajaran_id: tahunAjaran.id,
+        tahun_ajaran_id: penugasan.tahun_ajaran_id,
         nama: versionName,
         status: "DRAFT",
       },
     });
-    let versionId = existingVersion?.id;
+
+    let versionId = existingDraftVersion?.id;
+    let shouldReCopyEntries = false;
     if (!versionId) {
       const version = await scheduleService.createVersion(user.id, user.peran_dasar, {
         sekolah_id: user.sekolah_id,
-        tahun_ajaran_id: tahunAjaran.id,
-        semester_id: semester.id,
+        tahun_ajaran_id: penugasan.tahun_ajaran_id,
+        semester_id: penugasan.semester_id ?? semester.id,
         nama: versionName,
         catatan: "Jadwal awal dari onboarding guru mandiri.",
       });
       versionId = version.id;
+      shouldReCopyEntries = Boolean(publishedVersion && publishedVersion.nama === versionName);
+    }
+
+    // Jika guru mandiri sudah pernah menerbitkan jadwal awal dan menambahkan jadwal kelas lain,
+    // salin entri kelas lain ke draft baru agar jadwal sebelumnya tidak hilang saat dipublikasi ulang.
+    if (shouldReCopyEntries && publishedVersion) {
+      const prevEntries = await scheduleService.listEntriesByVersion(
+        publishedVersion.id,
+        user.sekolah_id
+      );
+      for (const prev of prevEntries) {
+        if (prev.penugasan_mengajar_id !== penugasan.id) {
+          await scheduleService.createScheduleEntry(user.id, user.peran_dasar, {
+            sekolah_id: user.sekolah_id,
+            versi_jadwal_id: versionId,
+            rombel_id: prev.rombel_id,
+            penugasan_mengajar_id: prev.penugasan_mengajar_id,
+            slot_waktu_id: prev.slot_waktu_id,
+            hari: prev.hari,
+            ruangan: prev.ruangan,
+            catatan: prev.catatan,
+          });
+        }
+      }
     }
 
     const existingEntries = await scheduleService.listEntriesByVersion(versionId, user.sekolah_id);
-    if (existingEntries.some((entry) => entry.penugasan_mengajar_id !== penugasan.id)) {
+    if (
+      !publishedVersion &&
+      existingEntries.some((entry) => entry.penugasan_mengajar_id !== penugasan.id)
+    ) {
       return { success: false, error: "Versi jadwal awal sudah berisi alokasi guru lain." };
     }
+
+    const allTimeSlots = await timeSlotService.listTimeSlots(user.sekolah_id);
 
     for (const [index, session] of sessions.entries()) {
       const jamMulai = session.jam_mulai.trim();
       const jamSelesai = session.jam_selesai.trim();
+      const hasDaySpecificSlots = allTimeSlots.some(
+        (slot) => slot.status_aktif && slot.hari_khusus === session.hari
+      );
 
-      const slotExisting = await prisma.slotWaktu.findFirst({
-        where: {
+      const matchingExistingSlot = allTimeSlots.find(
+        (slot) =>
+          slot.status_aktif &&
+          !slot.is_istirahat &&
+          !slot.is_upacara &&
+          slot.jam_mulai === jamMulai &&
+          slot.jam_selesai === jamSelesai &&
+          (hasDaySpecificSlots ? slot.hari_khusus === session.hari : !slot.hari_khusus)
+      );
+
+      let slotId = matchingExistingSlot?.id;
+      if (!slotId) {
+        const createdSlot = await timeSlotService.createTimeSlot(user.id, user.peran_dasar, {
           sekolah_id: user.sekolah_id,
+          nama: session.label || `Jam Ke-${index + 1}`,
+          kode: `MANUAL_${generateUlid().slice(-10)}`,
+          urutan: allTimeSlots.length + index + 1,
           jam_mulai: jamMulai,
           jam_selesai: jamSelesai,
+          hari_khusus: hasDaySpecificSlots ? session.hari : null,
           status_aktif: true,
-          is_istirahat: false,
-          is_upacara: false,
-        },
-        select: { id: true },
-      });
-
-      const slotId =
-        slotExisting?.id ??
-        (
-          await timeSlotService.createTimeSlot(user.id, user.peran_dasar, {
-            sekolah_id: user.sekolah_id,
-            nama: session.label || `Jam Ke-${index + 1}`,
-            kode: `MANUAL_${Date.now().toString().slice(-8)}_${index + 1}`,
-            urutan: index + 1,
-            jam_mulai: jamMulai,
-            jam_selesai: jamSelesai,
-            status_aktif: true,
-          })
-        ).id;
+        });
+        allTimeSlots.push(createdSlot);
+        slotId = createdSlot.id;
+      }
 
       await scheduleService.createScheduleEntry(user.id, user.peran_dasar, {
         sekolah_id: user.sekolah_id,

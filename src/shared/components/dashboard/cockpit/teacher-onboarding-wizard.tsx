@@ -387,6 +387,19 @@ export function TeacherOnboardingWizard({
       return;
     }
 
+    for (const [idx, session] of scheduleSessions.entries()) {
+      const mulai = (session.jamMulai ?? "").trim();
+      const selesai = (session.jamSelesai ?? "").trim();
+      if (!mulai || !selesai) {
+        reportError(`Jam ke-${idx + 1}: isi jam mulai dan jam selesai mengajar terlebih dahulu.`);
+        return;
+      }
+      if (mulai >= selesai) {
+        reportError(`Jam ke-${idx + 1}: jam selesai harus lebih besar dari jam mulai.`);
+        return;
+      }
+    }
+
     void (async () => {
       const saved = await runAction(() =>
         createTeacherInitialScheduleAction({
@@ -1045,101 +1058,106 @@ export function TeacherOnboardingWizard({
                           {scheduleSessions.map((session, index) => (
                             <div
                               key={session.id}
-                              className="grid gap-3 rounded-2xl border border-white/80 bg-white/70 p-3 shadow-sm backdrop-blur-md sm:grid-cols-[0.7fr_1fr_1fr_1fr_auto] sm:items-end"
+                              className="space-y-3 rounded-2xl border border-white/80 bg-white/70 p-3.5 shadow-sm backdrop-blur-md"
                             >
-                              <label className="block text-sm font-semibold text-slate-800">
-                                Jam Ke
-                                <input
-                                  required
-                                  type="number"
-                                  min={1}
-                                  max={24}
-                                  value={session.jamKe}
-                                  onChange={(event) =>
-                                    setScheduleSessions((current) =>
-                                      current.map((item) =>
-                                        item.id === session.id
-                                          ? { ...item, jamKe: Number(event.target.value) }
-                                          : item
+                              <div className="grid grid-cols-[minmax(0,0.7fr)_minmax(0,1fr)_auto] items-end gap-3">
+                                <label className="block min-w-0 text-sm font-semibold text-slate-800">
+                                  Jam Ke
+                                  <input
+                                    required
+                                    type="number"
+                                    min={1}
+                                    max={24}
+                                    value={session.jamKe}
+                                    onChange={(event) =>
+                                      setScheduleSessions((current) =>
+                                        current.map((item) =>
+                                          item.id === session.id
+                                            ? { ...item, jamKe: Number(event.target.value) }
+                                            : item
+                                        )
                                       )
+                                    }
+                                    className="mt-1.5 h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal text-slate-950"
+                                  />
+                                </label>
+                                <label className="block min-w-0 text-sm font-semibold text-slate-800">
+                                  Hari
+                                  <select
+                                    value={session.hari}
+                                    onChange={(event) =>
+                                      setScheduleSessions((current) =>
+                                        current.map((item) =>
+                                          item.id === session.id
+                                            ? { ...item, hari: event.target.value }
+                                            : item
+                                        )
+                                      )
+                                    }
+                                    className="mt-1.5 h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal text-slate-950"
+                                  >
+                                    <option value="SENIN">Senin</option>
+                                    <option value="SELASA">Selasa</option>
+                                    <option value="RABU">Rabu</option>
+                                    <option value="KAMIS">Kamis</option>
+                                    <option value="JUMAT">Jumat</option>
+                                    <option value="SABTU">Sabtu</option>
+                                  </select>
+                                </label>
+                                <button
+                                  type="button"
+                                  aria-label={`Hapus jam ke-${index + 1}`}
+                                  title={`Hapus jam ke-${index + 1}`}
+                                  disabled={scheduleSessions.length === 1 || isPending}
+                                  onClick={() =>
+                                    setScheduleSessions((current) =>
+                                      current.filter((item) => item.id !== session.id)
                                     )
                                   }
-                                  className="mt-1.5 h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal text-slate-950"
-                                />
-                              </label>
-                              <label className="block text-sm font-semibold text-slate-800">
-                                Hari
-                                <select
-                                  value={session.hari}
-                                  onChange={(event) =>
-                                    setScheduleSessions((current) =>
-                                      current.map((item) =>
-                                        item.id === session.id
-                                          ? { ...item, hari: event.target.value }
-                                          : item
-                                      )
-                                    )
-                                  }
-                                  className="mt-1.5 h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal text-slate-950"
+                                  className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-slate-600 transition hover:bg-rose-50 hover:text-rose-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
                                 >
-                                  <option value="SENIN">Senin</option>
-                                  <option value="SELASA">Selasa</option>
-                                  <option value="RABU">Rabu</option>
-                                  <option value="KAMIS">Kamis</option>
-                                  <option value="JUMAT">Jumat</option>
-                                  <option value="SABTU">Sabtu</option>
-                                </select>
-                              </label>
-                              <label className="block text-sm font-semibold text-slate-800">
-                                Jam mulai
-                                <input
-                                  required
-                                  type="time"
-                                  value={session.jamMulai}
-                                  onChange={(event) =>
-                                    setScheduleSessions((current) =>
-                                      current.map((item) =>
-                                        item.id === session.id
-                                          ? { ...item, jamMulai: event.target.value }
-                                          : item
+                                  <Trash2 className="size-4" aria-hidden="true" />
+                                </button>
+                              </div>
+
+                              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                <label className="block min-w-0 text-sm font-semibold text-slate-800">
+                                  Jam mulai
+                                  <input
+                                    required
+                                    type="time"
+                                    value={session.jamMulai}
+                                    onChange={(event) =>
+                                      setScheduleSessions((current) =>
+                                        current.map((item) =>
+                                          item.id === session.id
+                                            ? { ...item, jamMulai: event.target.value }
+                                            : item
+                                        )
                                       )
-                                    )
-                                  }
-                                  className="mt-1.5 h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal text-slate-950"
-                                />
-                              </label>
-                              <label className="block text-sm font-semibold text-slate-800">
-                                Jam selesai
-                                <input
-                                  required
-                                  type="time"
-                                  value={session.jamSelesai}
-                                  onChange={(event) =>
-                                    setScheduleSessions((current) =>
-                                      current.map((item) =>
-                                        item.id === session.id
-                                          ? { ...item, jamSelesai: event.target.value }
-                                          : item
+                                    }
+                                    className="mt-1.5 h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal text-slate-950"
+                                  />
+                                </label>
+                                <label className="block min-w-0 text-sm font-semibold text-slate-800">
+                                  Jam selesai
+                                  <input
+                                    required
+                                    type="time"
+                                    value={session.jamSelesai}
+                                    onChange={(event) =>
+                                      setScheduleSessions((current) =>
+                                        current.map((item) =>
+                                          item.id === session.id
+                                            ? { ...item, jamSelesai: event.target.value }
+                                            : item
+                                        )
                                       )
-                                    )
-                                  }
-                                  className="mt-1.5 h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal text-slate-950"
-                                />
-                              </label>
-                              <button
-                                type="button"
-                                aria-label={`Hapus jam ke-${index + 1}`}
-                                title={`Hapus jam ke-${index + 1}`}
-                                disabled={scheduleSessions.length === 1 || isPending}
-                                onClick={() =>
-                                  setScheduleSessions((current) =>
-                                    current.filter((item) => item.id !== session.id)
-                                  )
-                                }
-                                className="inline-flex size-10 items-center justify-center rounded-xl text-slate-600 transition hover:bg-rose-50 hover:text-rose-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
-                              >
-                                <Trash2 className="size-4" aria-hidden="true" />
-                              </button>
+                                    }
+                                    className="mt-1.5 h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal text-slate-950"
+                                  />
+                                </label>
+                              </div>
                             </div>
                           ))}
                         </div>

@@ -480,6 +480,7 @@ export class SmartOnboardingService {
         data: {
           id: rombelId,
           sekolah_id: sekolahId,
+          dibuat_oleh_pengguna_id: userId,
           tahun_ajaran_id: tahunAjaran.id,
           tingkat_id: tingkat.id,
           fase_id: fase.id,
